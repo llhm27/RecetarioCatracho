@@ -10,14 +10,19 @@ Recetario Catracho es una API para consultar recetas hondureñas de la cafeterí
 
 ## Configurar la conexión
 
-La cadena de conexión se guarda en User Secrets para no incluir credenciales en los archivos de configuración. Desde la raíz del repositorio, inicializa los secretos del proyecto API y configura tu servidor:
+La cadena de conexión está en `Recetario.Api/appsettings.json`, en `ConnectionStrings:Default`, y apunta a LocalDB:
 
-```powershell
-dotnet user-secrets init --project .\Recetario.Api\Recetario.Api.csproj
-dotnet user-secrets set "ConnectionStrings:Default" "Server=(localdb)\MSSQLLocalDB;Database=RecetarioCatracho;Trusted_Connection=True;TrustServerCertificate=True" --project .\Recetario.Api\Recetario.Api.csproj
+```json
+"ConnectionStrings": {
+  "Default": "Server=(localdb)\\MSSQLLocalDB;Database=RecetarioCatracho;Trusted_Connection=True;TrustServerCertificate=True"
+}
 ```
 
-Si usas otra instancia, reemplaza el valor de `Server` por el correspondiente a tu SQL Server.
+Si usas otra instancia (por ejemplo SQL Server Express), cambia el valor de `Server`. Si tu servidor necesita usuario y contraseña, no los subas al repositorio: guárdalos en User Secrets, que tienen prioridad sobre `appsettings.json` en desarrollo:
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:Default" "<tu cadena de conexión>" --project .\Recetario.Api\Recetario.Api.csproj
+```
 
 ## Preparar y ejecutar el proyecto
 
