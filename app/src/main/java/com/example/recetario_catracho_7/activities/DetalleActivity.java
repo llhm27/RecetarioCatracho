@@ -8,11 +8,14 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.view.View;
 import android.webkit.MimeTypeMap;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -41,6 +44,9 @@ import com.example.recetario_catracho_7.utils.ImagenUtils;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -64,6 +70,18 @@ public class DetalleActivity extends AppCompatActivity {
     /** Reproductor Media3; se crea en onStart y se libera en onStop. */
     private ExoPlayer player;
     private boolean subiendoVideo = false;
+
+    private Button btnEscuchar, btnDetenerLectura;
+    private TextView tvVelocidad;
+    private SeekBar seekVelocidad;
+
+    /** Lee en voz alta el nombre, los ingredientes y los pasos de la receta. */
+    private TextToSpeech tts;
+    private boolean ttsListo = false;
+    /** El texto se divide en partes (una por línea) para poder retomar la lectura al cambiar la velocidad. */
+    private final List<String> partesLectura = new ArrayList<>();
+    private volatile int parteActual = 0;
+    private float velocidadLectura = 1.0f;
 
     private RecetaRepository repository;
     private int recetaId = -1;
@@ -146,6 +164,10 @@ public class DetalleActivity extends AppCompatActivity {
         tvProgresoVideo = findViewById(R.id.tvProgresoVideo);
         layoutSubiendoVideo = findViewById(R.id.layoutSubiendoVideo);
         progressVideo = findViewById(R.id.progressVideo);
+        btnEscuchar = findViewById(R.id.btnEscuchar);
+        btnDetenerLectura = findViewById(R.id.btnDetenerLectura);
+        tvVelocidad = findViewById(R.id.tvVelocidad);
+        seekVelocidad = findViewById(R.id.seekVelocidad);
 
         if (savedInstanceState != null) {
             // La app de cámara puede hacer que Android cierre esta pantalla; se recupera el archivo de la foto.
@@ -179,6 +201,8 @@ public class DetalleActivity extends AppCompatActivity {
                 .setMediaType(ActivityResultContracts.PickVisualMedia.VideoOnly.INSTANCE)
                 .build()));
         btnGrabarVideo.setOnClickListener(v -> conPermisoDeCamara(this::abrirCamaraVideo));
+
+        configurarLectura();
     }
 
     @Override
@@ -190,6 +214,8 @@ public class DetalleActivity extends AppCompatActivity {
     @Override
     protected void onStop() {
         liberarReproductor();
+        // Al salir de la pantalla se deja de leer.
+        detenerLectura();
         super.onStop();
     }
 
@@ -209,6 +235,11 @@ public class DetalleActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+            tts = null;
+        }
         executor.shutdownNow();
         super.onDestroy();
     }
@@ -460,6 +491,149 @@ public class DetalleActivity extends AppCompatActivity {
         return String.format(java.util.Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
     }
 
+    // ---------------------------------------------------------------- Texto a voz
+
+    private void configurarLectura() {
+        tts = new TextToSpeech(this, this::alIniciarTextoAVoz);
+
+        btnEscuchar.setOnClickListener(v -> leerReceta());
+        btnDetenerLectura.setOnClickListener(v -> detenerLectura());
+
+        seekVelocidad.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progreso, boolean delUsuario) {
+                velocidadLectura = 0.5f + progreso * 0.1f;
+                tvVelocidad.setText(String.format(Locale.US, "Velocidad: %.1fx", velocidadLectura));
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) { }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                if (tts == null || !ttsListo) return;
+                tts.setSpeechRate(velocidadLectura);
+                // setSpeechRate se aplica a lo que se envíe después: si ya está leyendo,
+                // se retoma desde la parte actual con la nueva velocidad.
+                if (tts.isSpeaking()) hablarDesde(parteActual);
+            }
+        });
+    }
+
+    private void alIniciarTextoAVoz(int estado) {
+        if (estado != TextToSpeech.SUCCESS) {
+            mostrarError("Texto a voz", "El motor de texto a voz no está disponible en este dispositivo.");
+            return;
+        }
+        if (tts == null) return;
+
+        // Español de Honduras; si el motor no lo tiene usa el español general.
+        int resultado = tts.setLanguage(Locale.forLanguageTag("es-HN"));
+        if (resultado == TextToSpeech.LANG_MISSING_DATA || resultado == TextToSpeech.LANG_NOT_SUPPORTED) {
+            resultado = tts.setLanguage(Locale.forLanguageTag("es"));
+        }
+        if (resultado == TextToSpeech.LANG_MISSING_DATA || resultado == TextToSpeech.LANG_NOT_SUPPORTED) {
+            mostrarError("Texto a voz", "No hay una voz en español instalada. Instálela en Ajustes > Sistema > "
+                    + "Idiomas > Salida de texto a voz y vuelva a abrir la receta.");
+            return;
+        }
+
+        tts.setSpeechRate(velocidadLectura);
+        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override
+            public void onStart(String utteranceId) {
+                parteActual = indiceDeParte(utteranceId);
+                runOnUiThread(() -> actualizarBotonesLectura(true));
+            }
+
+            @Override
+            public void onDone(String utteranceId) {
+                if (indiceDeParte(utteranceId) >= partesLectura.size() - 1) {
+                    runOnUiThread(() -> actualizarBotonesLectura(false));
+                }
+            }
+
+            @Override
+            public void onError(String utteranceId) {
+                runOnUiThread(() -> actualizarBotonesLectura(false));
+            }
+        });
+
+        ttsListo = true;
+        btnEscuchar.setEnabled(true);
+    }
+
+    private void leerReceta() {
+        if (!ttsListo || tts == null) return;
+        if (recetaActual == null) {
+            Toast.makeText(this, "Espere a que cargue la receta", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        partesLectura.clear();
+        partesLectura.addAll(armarTextoReceta(recetaActual));
+        hablarDesde(0);
+    }
+
+    /** Nombre, datos generales, ingredientes y pasos, una parte por línea. */
+    private static List<String> armarTextoReceta(RecetaDto receta) {
+        List<String> partes = new ArrayList<>();
+        partes.add("Receta: " + receta.getNombre() + ".");
+        partes.add("Categoría: " + receta.getCategoriaNombre()
+                + ". Dificultad: " + Dificultad.fromValue(receta.getDificultad()).getDisplayName()
+                + ". Tiempo de preparación: " + receta.getTiempoPreparacionMin() + " minutos"
+                + ". Porciones: " + receta.getPorciones() + ".");
+        partes.add("Ingredientes:");
+        agregarLineas(partes, receta.getIngredientes());
+        partes.add("Pasos de preparación:");
+        agregarLineas(partes, receta.getPasos());
+        return partes;
+    }
+
+    private static void agregarLineas(List<String> partes, String texto) {
+        if (texto == null) return;
+        int maximo = TextToSpeech.getMaxSpeechInputLength() - 1;
+        for (String linea : texto.split("\\r?\\n")) {
+            String limpia = linea.trim();
+            // Cada parte debe caber en el límite de caracteres que acepta speak().
+            while (limpia.length() > maximo) {
+                partes.add(limpia.substring(0, maximo));
+                limpia = limpia.substring(maximo);
+            }
+            if (!limpia.isEmpty()) partes.add(limpia);
+        }
+    }
+
+    private void hablarDesde(int inicio) {
+        if (tts == null || partesLectura.isEmpty()) return;
+        int desde = Math.max(0, Math.min(inicio, partesLectura.size() - 1));
+        tts.stop();
+        tts.setSpeechRate(velocidadLectura);
+        for (int i = desde; i < partesLectura.size(); i++) {
+            int modo = i == desde ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD;
+            tts.speak(partesLectura.get(i), modo, null, "parte_" + i);
+        }
+        actualizarBotonesLectura(true);
+    }
+
+    private void detenerLectura() {
+        if (tts != null) tts.stop();
+        actualizarBotonesLectura(false);
+    }
+
+    private void actualizarBotonesLectura(boolean leyendo) {
+        if (isDestroyed()) return;
+        btnEscuchar.setText(leyendo ? "Leer de nuevo" : "Escuchar");
+        btnDetenerLectura.setEnabled(leyendo);
+    }
+
+    private static int indiceDeParte(String utteranceId) {
+        try {
+            return Integer.parseInt(utteranceId.substring("parte_".length()));
+        } catch (RuntimeException e) {
+            return 0;
+        }
+    }
+
     // ---------------------------------------------------------------- Utilidades
 
     /** Archivo en la caché de la app, compartido con la cámara mediante el FileProvider. */
@@ -473,6 +647,7 @@ public class DetalleActivity extends AppCompatActivity {
     }
 
     private void mostrarError(String titulo, String mensaje) {
+        if (isFinishing() || isDestroyed()) return;
         new AlertDialog.Builder(this)
                 .setTitle(titulo)
                 .setMessage(mensaje)
