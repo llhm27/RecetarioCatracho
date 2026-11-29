@@ -3,12 +3,16 @@ package com.example.recetario_catracho_7.adapters;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.signature.ObjectKey;
 import com.example.recetario_catracho_7.R;
 import com.example.recetario_catracho_7.models.Dificultad;
 import com.example.recetario_catracho_7.models.RecetaListaDto;
+import com.example.recetario_catracho_7.repository.RecetaRepository;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -48,6 +52,15 @@ public class RecetasAdapter extends RecyclerView.Adapter<RecetasAdapter.RecetaVi
         holder.tvTiempo.setText("Tiempo: " + receta.getTiempoPreparacionMin() + " min");
         holder.tvPorciones.setText("Porciones: " + receta.getPorciones());
 
+        // Si la receta no tiene foto, la API responde 404 y queda el ícono por defecto.
+        Glide.with(holder.ivImagen)
+                .load(RecetaRepository.urlImagen(receta.getId()))
+                .signature(new ObjectKey(RecetaRepository.getVersionImagenes()))
+                .placeholder(R.drawable.ic_receta_sin_imagen)
+                .error(R.drawable.ic_receta_sin_imagen)
+                .centerCrop()
+                .into(holder.ivImagen);
+
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) listener.onItemClick(receta);
         });
@@ -60,6 +73,7 @@ public class RecetasAdapter extends RecyclerView.Adapter<RecetasAdapter.RecetaVi
 
     static class RecetaViewHolder extends RecyclerView.ViewHolder {
         TextView tvNombre, tvCategoria, tvDificultad, tvTiempo, tvPorciones;
+        ImageView ivImagen;
 
         public RecetaViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -68,6 +82,7 @@ public class RecetasAdapter extends RecyclerView.Adapter<RecetasAdapter.RecetaVi
             tvDificultad = itemView.findViewById(R.id.tvDificultad);
             tvTiempo = itemView.findViewById(R.id.tvTiempo);
             tvPorciones = itemView.findViewById(R.id.tvPorciones);
+            ivImagen = itemView.findViewById(R.id.ivImagen);
         }
     }
 }

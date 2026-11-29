@@ -11,8 +11,26 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp">
+
+    <!-- Miniatura descargada de GET api/recetas/{id}/imagen con Glide. -->
+    <ImageView
+        android:id="@+id/ivImagen"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
+        android:layout_marginEnd="12dp"
+        android:background="#EEEEEE"
+        android:contentDescription="Foto de la receta"
+        android:scaleType="centerCrop"
+        android:src="@drawable/ic_receta_sin_imagen" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
 
         <TextView
             android:id="@+id/tvNombre"
@@ -68,5 +86,6 @@
                 android:textColor="#616161" />
         </LinearLayout>
 
+    </LinearLayout>
     </LinearLayout>
 </androidx.cardview.widget.CardView>
