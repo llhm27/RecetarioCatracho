@@ -9,6 +9,61 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
+        <!-- Foto de la receta: se descarga de GET api/recetas/{id}/imagen con Glide. -->
+        <ImageView
+            android:id="@+id/ivDetalleImagen"
+            android:layout_width="match_parent"
+            android:layout_height="220dp"
+            android:background="#EEEEEE"
+            android:contentDescription="Foto de la receta"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_receta_sin_imagen" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnTomarFoto"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:text="Tomar foto" />
+
+            <Button
+                android:id="@+id/btnElegirFoto"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Elegir foto" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/layoutSubiendoImagen"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <ProgressBar
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:indeterminate="true" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="Enviando imagen..." />
+        </LinearLayout>
+
         <TextView
             android:id="@+id/tvDetalleNombre"
             android:layout_width="match_parent"
@@ -16,6 +71,7 @@
             android:textSize="24sp"
             android:textStyle="bold"
             android:textColor="@color/primary"
+            android:layout_marginTop="16dp"
             android:layout_marginBottom="8dp" />
 
         <LinearLayout
