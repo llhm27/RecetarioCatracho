@@ -112,10 +112,6 @@ public class MainActivity extends AppCompatActivity {
 
     private void configurarCategoriasIniciales() {
         categoriasList.add(crearCategoriaDummy(0, getString(R.string.all_categorias)));
-        categoriasList.add(crearCategoriaDummy(1, getString(R.string.platos_tipicos)));
-        categoriasList.add(crearCategoriaDummy(2, "Sopas"));
-        categoriasList.add(crearCategoriaDummy(3, "Bebidas"));
-        categoriasList.add(crearCategoriaDummy(4, "Postres"));
 
         spinnerAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, categoriasList);
         spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
@@ -186,7 +182,7 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onError(String message) {
-                // Se conservan las categor\u00edas de respaldo si la API no responde.
+                Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
             }
         });
     }

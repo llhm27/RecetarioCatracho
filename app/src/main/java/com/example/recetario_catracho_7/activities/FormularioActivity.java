@@ -55,10 +55,6 @@ public class FormularioActivity extends AppCompatActivity {
         difAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerFormDificultad.setAdapter(difAdapter);
 
-        categoriasList.add(crearCategoriaDummy(1, "Platos T\u00edpicos"));
-        categoriasList.add(crearCategoriaDummy(2, "Sopas"));
-        categoriasList.add(crearCategoriaDummy(3, "Bebidas"));
-        categoriasList.add(crearCategoriaDummy(4, "Postres"));
         configurarSpinnerFormCategoria();
 
         recetaId = getIntent().getIntExtra("RECETA_ID", -1);
@@ -82,7 +78,8 @@ public class FormularioActivity extends AppCompatActivity {
 
             @Override
             public void onError(String message) {
-                // Se conservan las categor\u00edas de respaldo si la API no responde.
+                Toast.makeText(FormularioActivity.this,
+                        "No se pudieron cargar las categor\u00edas: " + message, Toast.LENGTH_LONG).show();
             }
         });
     }
