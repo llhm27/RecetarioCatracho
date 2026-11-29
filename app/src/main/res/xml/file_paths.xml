@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Fotos y videos capturados con la camara antes de enviarlos a la API. -->
+    <cache-path
+        name="multimedia"
+        path="multimedia/" />
+</paths>

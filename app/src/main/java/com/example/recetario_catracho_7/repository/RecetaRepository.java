@@ -1,8 +1,11 @@
 package com.example.recetario_catracho_7.repository;
 
+import com.example.recetario_catracho_7.BuildConfig;
 import com.example.recetario_catracho_7.api.RecetaApiService;
+import com.example.recetario_catracho_7.models.ArchivoGuardadoDto;
 import com.example.recetario_catracho_7.models.CategoriaDto;
 import com.example.recetario_catracho_7.models.CrearRecetaDto;
+import com.example.recetario_catracho_7.models.ImagenBase64Dto;
 import com.example.recetario_catracho_7.models.RecetaDto;
 import com.example.recetario_catracho_7.models.RecetaListaDto;
 import com.example.recetario_catracho_7.models.ResultadoPaginado;
@@ -10,6 +13,7 @@ import com.example.recetario_catracho_7.network.ApiClient;
 import com.example.recetario_catracho_7.utils.ErrorUtils;
 
 import java.util.List;
+import okhttp3.MultipartBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -22,6 +26,14 @@ import retrofit2.Response;
 public class RecetaRepository {
     private static final String MENSAJE_SIN_CONEXION =
             "No se pudo conectar con el servidor. Revise su conexión e intente de nuevo.";
+    private static final String MENSAJE_SUBIDA_INTERRUMPIDA =
+            "No se pudo completar la subida del archivo. Revise su conexión y que el archivo no supere el tamaño permitido.";
+
+    /**
+     * Cambia cada vez que se sube una imagen. Glide guarda las imágenes en caché por URL y la URL de
+     * la imagen de una receta no cambia, así que se usa este valor como firma para pedir la nueva.
+     */
+    private static long versionImagenes = System.currentTimeMillis();
 
     private final RecetaApiService apiService;
 
@@ -61,14 +73,55 @@ public class RecetaRepository {
         apiService.obtenerCategorias().enqueue(new ApiCallback<>(callback, true));
     }
 
+    public void subirImagenBase64(int id, String nombreArchivo, String imagenBase64,
+                                  RepositoryCallback<ArchivoGuardadoDto> callback) {
+        apiService.subirImagenBase64(id, new ImagenBase64Dto(nombreArchivo, imagenBase64))
+                .enqueue(new ApiCallback<>(new RepositoryCallback<ArchivoGuardadoDto>() {
+                    @Override
+                    public void onSuccess(ArchivoGuardadoDto result) {
+                        versionImagenes = System.currentTimeMillis();
+                        callback.onSuccess(result);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        callback.onError(message);
+                    }
+                }, true, MENSAJE_SUBIDA_INTERRUMPIDA));
+    }
+
+    public void subirVideo(int id, MultipartBody.Part archivo, RepositoryCallback<ArchivoGuardadoDto> callback) {
+        apiService.subirVideo(id, archivo).enqueue(new ApiCallback<>(callback, true, MENSAJE_SUBIDA_INTERRUMPIDA));
+    }
+
+    /** URL de GET api/recetas/{id}/imagen, para cargarla con Glide. */
+    public static String urlImagen(int id) {
+        return BuildConfig.API_BASE_URL + "api/recetas/" + id + "/imagen";
+    }
+
+    /** URL de GET api/recetas/{id}/video, que admite rangos para que ExoPlayer pueda avanzar. */
+    public static String urlVideo(int id) {
+        return BuildConfig.API_BASE_URL + "api/recetas/" + id + "/video";
+    }
+
+    public static long getVersionImagenes() {
+        return versionImagenes;
+    }
+
     /** Traduce la respuesta de Retrofit a onSuccess u onError con un mensaje claro. */
     private static class ApiCallback<T> implements Callback<T> {
         private final RepositoryCallback<T> callback;
         private final boolean requiereCuerpo;
+        private final String mensajeSinConexion;
 
         ApiCallback(RepositoryCallback<T> callback, boolean requiereCuerpo) {
+            this(callback, requiereCuerpo, MENSAJE_SIN_CONEXION);
+        }
+
+        ApiCallback(RepositoryCallback<T> callback, boolean requiereCuerpo, String mensajeSinConexion) {
             this.callback = callback;
             this.requiereCuerpo = requiereCuerpo;
+            this.mensajeSinConexion = mensajeSinConexion;
         }
 
         @Override
@@ -84,7 +137,7 @@ public class RecetaRepository {
 
         @Override
         public void onFailure(Call<T> call, Throwable t) {
-            callback.onError(MENSAJE_SIN_CONEXION);
+            callback.onError(mensajeSinConexion);
         }
     }
 }
