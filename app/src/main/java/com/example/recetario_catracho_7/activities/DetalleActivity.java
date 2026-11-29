@@ -4,11 +4,15 @@ import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.view.View;
+import android.webkit.MimeTypeMap;
 import android.widget.Button;
 import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -19,6 +23,11 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.ui.PlayerView;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.signature.ObjectKey;
@@ -26,6 +35,7 @@ import com.example.recetario_catracho_7.R;
 import com.example.recetario_catracho_7.models.ArchivoGuardadoDto;
 import com.example.recetario_catracho_7.models.Dificultad;
 import com.example.recetario_catracho_7.models.RecetaDto;
+import com.example.recetario_catracho_7.network.ProgresoRequestBody;
 import com.example.recetario_catracho_7.repository.RecetaRepository;
 import com.example.recetario_catracho_7.utils.ImagenUtils;
 
@@ -34,13 +44,26 @@ import java.io.IOException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import okhttp3.MediaType;
+import okhttp3.MultipartBody;
+
 public class DetalleActivity extends AppCompatActivity {
     private static final String ESTADO_URI_FOTO = "uri_foto_camara";
+    private static final String ESTADO_URI_VIDEO = "uri_video_camara";
 
     private TextView tvDetalleNombre, tvDetalleCategoria, tvDetalleDificultad, tvDetalleTiempo, tvDetallePorciones, tvDetalleIngredientes, tvDetallePasos;
     private Button btnEditar, btnEliminar, btnTomarFoto, btnElegirFoto;
     private ImageView ivDetalleImagen;
     private View layoutSubiendoImagen;
+    private Button btnGrabarVideo, btnElegirVideo;
+    private PlayerView playerVideo;
+    private TextView tvEstadoVideo, tvProgresoVideo;
+    private View layoutSubiendoVideo;
+    private ProgressBar progressVideo;
+
+    /** Reproductor Media3; se crea en onStart y se libera en onStop. */
+    private ExoPlayer player;
+    private boolean subiendoVideo = false;
 
     private RecetaRepository repository;
     private int recetaId = -1;
@@ -51,6 +74,8 @@ public class DetalleActivity extends AppCompatActivity {
 
     /** Archivo donde la app de cámara guarda la foto tomada. */
     private Uri uriFotoCamara;
+    /** Archivo donde la app de cámara guarda el video grabado. */
+    private Uri uriVideoCamara;
     /** Acción que espera a que el usuario conceda el permiso de cámara. */
     private Runnable accionTrasPermiso;
 
@@ -82,6 +107,18 @@ public class DetalleActivity extends AppCompatActivity {
                 }
             });
 
+    private final ActivityResultLauncher<PickVisualMediaRequest> elegirVideoLauncher =
+            registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
+                if (uri != null) enviarVideo(uri);
+            });
+
+    private final ActivityResultLauncher<Uri> grabarVideoLauncher =
+            registerForActivityResult(new ActivityResultContracts.CaptureVideo(), guardado -> {
+                if (Boolean.TRUE.equals(guardado) && uriVideoCamara != null) {
+                    enviarVideo(uriVideoCamara);
+                }
+            });
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -102,11 +139,20 @@ public class DetalleActivity extends AppCompatActivity {
         btnTomarFoto = findViewById(R.id.btnTomarFoto);
         btnElegirFoto = findViewById(R.id.btnElegirFoto);
         layoutSubiendoImagen = findViewById(R.id.layoutSubiendoImagen);
+        btnGrabarVideo = findViewById(R.id.btnGrabarVideo);
+        btnElegirVideo = findViewById(R.id.btnElegirVideo);
+        playerVideo = findViewById(R.id.playerVideo);
+        tvEstadoVideo = findViewById(R.id.tvEstadoVideo);
+        tvProgresoVideo = findViewById(R.id.tvProgresoVideo);
+        layoutSubiendoVideo = findViewById(R.id.layoutSubiendoVideo);
+        progressVideo = findViewById(R.id.progressVideo);
 
         if (savedInstanceState != null) {
             // La app de cámara puede hacer que Android cierre esta pantalla; se recupera el archivo de la foto.
             String uriGuardada = savedInstanceState.getString(ESTADO_URI_FOTO);
             if (uriGuardada != null) uriFotoCamara = Uri.parse(uriGuardada);
+            String uriVideoGuardada = savedInstanceState.getString(ESTADO_URI_VIDEO);
+            if (uriVideoGuardada != null) uriVideoCamara = Uri.parse(uriVideoGuardada);
         }
 
         recetaId = getIntent().getIntExtra("RECETA_ID", -1);
@@ -128,6 +174,23 @@ public class DetalleActivity extends AppCompatActivity {
                 .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
                 .build()));
         btnTomarFoto.setOnClickListener(v -> conPermisoDeCamara(this::abrirCamaraFoto));
+
+        btnElegirVideo.setOnClickListener(v -> elegirVideoLauncher.launch(new PickVisualMediaRequest.Builder()
+                .setMediaType(ActivityResultContracts.PickVisualMedia.VideoOnly.INSTANCE)
+                .build()));
+        btnGrabarVideo.setOnClickListener(v -> conPermisoDeCamara(this::abrirCamaraVideo));
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        inicializarReproductor();
+    }
+
+    @Override
+    protected void onStop() {
+        liberarReproductor();
+        super.onStop();
     }
 
     @Override
@@ -141,6 +204,7 @@ public class DetalleActivity extends AppCompatActivity {
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         if (uriFotoCamara != null) outState.putString(ESTADO_URI_FOTO, uriFotoCamara.toString());
+        if (uriVideoCamara != null) outState.putString(ESTADO_URI_VIDEO, uriVideoCamara.toString());
     }
 
     @Override
@@ -262,6 +326,138 @@ public class DetalleActivity extends AppCompatActivity {
         layoutSubiendoImagen.setVisibility(subiendo ? View.VISIBLE : View.GONE);
         btnTomarFoto.setEnabled(!subiendo);
         btnElegirFoto.setEnabled(!subiendo);
+    }
+
+    // ---------------------------------------------------------------- Video
+
+    private void inicializarReproductor() {
+        if (player != null) return;
+        player = new ExoPlayer.Builder(this).build();
+        playerVideo.setPlayer(player);
+        player.addListener(new Player.Listener() {
+            @Override
+            public void onPlaybackStateChanged(int estado) {
+                if (estado == Player.STATE_READY) {
+                    playerVideo.setVisibility(View.VISIBLE);
+                    tvEstadoVideo.setVisibility(View.GONE);
+                }
+            }
+
+            @Override
+            public void onPlayerError(PlaybackException error) {
+                playerVideo.setVisibility(View.GONE);
+                tvEstadoVideo.setVisibility(View.VISIBLE);
+                // La API responde 404 cuando la receta no tiene video.
+                tvEstadoVideo.setText(error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
+                        ? "Esta receta todavía no tiene video."
+                        : "No se pudo reproducir el video. Revise su conexión con el servidor.");
+            }
+        });
+        cargarVideo();
+    }
+
+    /** Prepara el video desde la API; la API admite rangos, así que se puede adelantar y retroceder. */
+    private void cargarVideo() {
+        if (player == null) return;
+        tvEstadoVideo.setVisibility(View.VISIBLE);
+        tvEstadoVideo.setText("Cargando video...");
+        player.setMediaItem(MediaItem.fromUri(RecetaRepository.urlVideo(recetaId)));
+        player.setPlayWhenReady(false);
+        player.prepare();
+    }
+
+    private void liberarReproductor() {
+        if (player == null) return;
+        playerVideo.setPlayer(null);
+        player.release();
+        player = null;
+    }
+
+    private void abrirCamaraVideo() {
+        try {
+            uriVideoCamara = crearArchivoTemporal("video_", ".mp4");
+            grabarVideoLauncher.launch(uriVideoCamara);
+        } catch (IOException e) {
+            mostrarError("Video", "No se pudo preparar el archivo para el video.");
+        } catch (ActivityNotFoundException e) {
+            mostrarError("Video", "No hay una aplicación de cámara disponible en este dispositivo.");
+        }
+    }
+
+    /** Envía el video como multipart/form-data (campo "archivo") mostrando el avance. */
+    private void enviarVideo(Uri uri) {
+        if (subiendoVideo) return;
+
+        String nombre = "video_receta.mp4";
+        long tamano = -1;
+        try (Cursor cursor = getContentResolver().query(uri,
+                new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int columnaNombre = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                int columnaTamano = cursor.getColumnIndex(OpenableColumns.SIZE);
+                if (columnaNombre >= 0 && !cursor.isNull(columnaNombre)) nombre = cursor.getString(columnaNombre);
+                if (columnaTamano >= 0 && !cursor.isNull(columnaTamano)) tamano = cursor.getLong(columnaTamano);
+            }
+        } catch (Exception e) {
+            // Si el proveedor no da el nombre o el tamaño se usan los valores por defecto.
+        }
+
+        String tipo = getContentResolver().getType(uri);
+        if (tipo == null) tipo = "video/mp4";
+        if (!nombre.contains(".")) {
+            // La API revisa la extensión .mp4; se completa según el tipo real del archivo.
+            String extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(tipo);
+            nombre = nombre + "." + (extension != null ? extension : "mp4");
+        }
+
+        ProgresoRequestBody cuerpo = new ProgresoRequestBody(getContentResolver(), uri, MediaType.parse(tipo), tamano,
+                (enviados, total) -> runOnUiThread(() -> mostrarProgresoVideo(enviados, total)));
+        MultipartBody.Part parte = MultipartBody.Part.createFormData("archivo", nombre, cuerpo);
+
+        mostrarSubiendoVideo(true);
+        mostrarProgresoVideo(0, tamano);
+        repository.subirVideo(recetaId, parte, new RecetaRepository.RepositoryCallback<ArchivoGuardadoDto>() {
+            @Override
+            public void onSuccess(ArchivoGuardadoDto result) {
+                if (isDestroyed()) return;
+                mostrarSubiendoVideo(false);
+                Toast.makeText(DetalleActivity.this, "Video guardado", Toast.LENGTH_SHORT).show();
+                cargarVideo();
+            }
+
+            @Override
+            public void onError(String message) {
+                if (isDestroyed()) return;
+                mostrarSubiendoVideo(false);
+                mostrarError("No se pudo guardar el video", message);
+            }
+        });
+    }
+
+    private void mostrarSubiendoVideo(boolean subiendo) {
+        subiendoVideo = subiendo;
+        layoutSubiendoVideo.setVisibility(subiendo ? View.VISIBLE : View.GONE);
+        btnGrabarVideo.setEnabled(!subiendo);
+        btnElegirVideo.setEnabled(!subiendo);
+    }
+
+    private void mostrarProgresoVideo(long enviados, long total) {
+        if (isDestroyed() || !subiendoVideo) return;
+        if (total > 0) {
+            int porcentaje = (int) Math.min(100, enviados * 100 / total);
+            progressVideo.setIndeterminate(false);
+            progressVideo.setProgress(porcentaje);
+            tvProgresoVideo.setText(porcentaje < 100
+                    ? "Subiendo video... " + porcentaje + "% de " + formatearMegas(total)
+                    : "Procesando el video en el servidor...");
+        } else {
+            progressVideo.setIndeterminate(true);
+            tvProgresoVideo.setText("Subiendo video... " + formatearMegas(enviados));
+        }
+    }
+
+    private static String formatearMegas(long bytes) {
+        return String.format(java.util.Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
     }
 
     // ---------------------------------------------------------------- Utilidades
