@@ -86,6 +86,6 @@ Importa `postman/Recetario-Multimedia.postman_collection.json`, ajusta las varia
 
 ## Integrantes
 
-- [NOMBRE]
-- [NOMBRE]
-- [NOMBRE]
+- Leany Lizeth Hernandez Martinez
+- David Alejandro Montoya Discua
+- Cesia Samahi Flores Reconco
