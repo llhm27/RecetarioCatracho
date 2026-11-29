@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Recetario Catracho</string>
+    <string name="hint_buscar">Buscar recetas por nombre...</string>
+    <string name="label_categoria">Categor&#xED;a:</string>
+    <string name="all_categorias">Todas las categor&#xED;as</string>
+    <string name="platos_tipicos">Platos T&#xED;picos</string>
+    <string name="btn_agregar">Nueva Receta</string>
+    <string name="empty_recetas">No se encontraron recetas</string>
+    <string name="error_conexion">No se pudo conectar con el servidor.</string>
+    <string name="btn_reintentar">Reintentar</string>
+</resources>
