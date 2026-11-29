@@ -1,6 +1,6 @@
 # Recetario Catracho
 
-Recetario Catracho es una API para consultar recetas hondureñas de la cafetería **Sabores de mi Tierra**. Es un proyecto de clase de **Programación para Dispositivos Móviles I** y está desarrollado con .NET 10, Entity Framework Core y SQL Server.
+Recetario Catracho es una API y una app Android para consultar recetas hondureñas de la cafetería **Sabores de mi Tierra**. Es un proyecto de clase de **Programación para Dispositivos Móviles I**. La API está desarrollada con .NET 10, Entity Framework Core y SQL Server, y la app (carpeta `app/`) en Java con Retrofit.
 
 ## Requisitos
 
@@ -83,6 +83,42 @@ El video se envía como `multipart/form-data` porque en Base64 el tamaño aument
 ### Pruebas en Postman
 
 Importa `postman/Recetario-Multimedia.postman_collection.json`, ajusta las variables `baseUrl` y `recetaId`, y ejecuta las solicitudes en orden. En las solicitudes de video elige el archivo en **Body → form-data → archivo → Select Files**.
+
+## App Android
+
+La app está en la carpeta `app/` (Java, Retrofit, Glide, Media3 ExoPlayer y TextToSpeech). Lista las recetas con su foto, permite crearlas, editarlas y eliminarlas, y en el detalle de cada receta se puede:
+
+- **Foto:** "Elegir foto" abre el Photo Picker del sistema (no pide permisos de almacenamiento) y "Tomar foto" abre la cámara; el permiso de cámara se pide solo al tocar el botón. La foto se reduce a 1280 px, se comprime en JPEG con `Bitmap.compress`, se convierte a texto con `Base64.encodeToString(..., Base64.NO_WRAP)` y se envía a `PUT /api/recetas/{id}/imagen-base64`.
+- **Ver la imagen:** la lista y el detalle la cargan desde `GET /api/recetas/{id}/imagen` con Glide. Si la receta no tiene foto se muestra un ícono.
+- **Video:** "Grabar video" abre la cámara y "Elegir video" abre el Photo Picker. El video se envía como `MultipartBody.Part` (campo `archivo`) a `PUT /api/recetas/{id}/video` mostrando el porcentaje de subida, y se reproduce en el detalle con Media3 ExoPlayer desde `GET /api/recetas/{id}/video`.
+- **Texto a voz:** "Escuchar" lee en español el nombre, los datos, los ingredientes y los pasos de la receta. La barra de velocidad va de 0.5x a 2.0x (`setSpeechRate`); si se cambia mientras lee, sigue desde la línea actual con la nueva velocidad. "Detener" corta la lectura.
+- **Errores 413 y 415:** si la API rechaza el archivo se muestra un diálogo que explica el límite (imagen 5 MB, video 30 MB) o los formatos permitidos (JPG, PNG, WebP y MP4), junto con el detalle que envía la API.
+
+### Requisitos
+
+- Android Studio reciente (el proyecto usa Android Gradle Plugin 9.4, `compileSdk` 37 y `minSdk` 26).
+- Un emulador con cámara. En el Device Manager, edita el dispositivo y en **Advanced Settings → Camera** elige `VirtualScene` o `Emulated` para la cámara trasera.
+- Una voz en español para el texto a voz. En el emulador: **Ajustes → Sistema → Idiomas → Salida de texto a voz**, y en el motor de Google instala los datos de voz de español.
+
+### Ejecutar la API y la app
+
+1. Inicia la API como se explica arriba, en el puerto 5009:
+
+   ```powershell
+   dotnet run --project .\Recetario.Api\Recetario.Api.csproj --urls http://localhost:5009
+   ```
+
+2. Abre la carpeta raíz del repositorio en Android Studio y espera a que termine la sincronización de Gradle.
+3. Ejecuta la configuración **app** en el emulador. La app llama a `http://10.0.2.2:5009/`, que en el emulador apunta al `localhost` de tu computadora. La URL está en `app/build.gradle.kts` (`API_BASE_URL`).
+4. Si usas un teléfono físico, cambia `API_BASE_URL` por la IP de tu computadora en la red (por ejemplo `http://192.168.1.50:5009/`), inicia la API con `--urls http://0.0.0.0:5009` y permite el puerto en el firewall.
+
+### Probar la foto, el video y la voz
+
+1. Crea una receta o abre una existente.
+2. Toca **Tomar foto**, acepta el permiso de cámara y toma la foto. Verás "Enviando imagen..." y luego la foto en el detalle; al volver, también aparece en la lista.
+3. Toca **Grabar video** (o **Elegir video**) y graba unos segundos. Verás el porcentaje de subida y luego el video en el reproductor del detalle.
+4. Toca **Escuchar**, mueve la barra de velocidad y escucha cómo cambia.
+5. Para ver los mensajes de error, elige un video de más de 30 MB (413) o un video que no sea MP4, por ejemplo `.webm` o `.3gp` (415).
 
 ## Integrantes
 
