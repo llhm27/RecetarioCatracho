@@ -90,7 +90,7 @@ public class MainActivity extends AppCompatActivity {
 
         configurarCategoriasIniciales();
         configurarBuscador();
-        findViewById(R.id.btnReintentar).setOnClickListener(v -> cargarRecetas());
+        findViewById(R.id.btnReintentar).setOnClickListener(v -> cargarDatos());
         cargarCategorias();
         cargarRecetas();
     }
@@ -158,6 +158,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void cargarDatos() {
+        // Si las categorías no se pudieron cargar (solo está "Todas"), se vuelven a pedir a la API.
+        if (categoriasList.size() <= 1) cargarCategorias();
         cargarRecetas();
     }
 
