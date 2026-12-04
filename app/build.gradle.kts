@@ -2,10 +2,6 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
-println("==================================================")
-println(">>> RECETARIO CATRACHO API_BASE_URL: http://10.0.2.2:5009/")
-println("==================================================")
-
 android {
     namespace = "com.example.recetario_catracho_7"
     compileSdk {
