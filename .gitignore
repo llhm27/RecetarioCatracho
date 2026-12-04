@@ -63,3 +63,6 @@ PublishProfiles/
 
 # Archivos subidos por la API (imágenes y videos de prueba)
 Recetario.Api/Uploads/
+
+# Configuración local de Android Studio / IntelliJ
+.idea/
