@@ -102,7 +102,7 @@
                 android:id="@+id/etIngredientes"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Ingredientes"
+                android:hint="Ingredientes (uno por línea)"
                 android:inputType="textMultiLine"
                 android:minLines="3" />
         </com.google.android.material.textfield.TextInputLayout>
@@ -110,17 +110,128 @@
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="24dp"
+            android:layout_marginBottom="16dp"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etPasos"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Pasos de preparación"
+                android:hint="Pasos de preparación (uno por línea)"
                 android:inputType="textMultiLine"
                 android:minLines="4" />
         </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Foto: se toma con la cámara o se elige con el Photo Picker y se ve aquí antes de subirla. -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Foto de la receta:"
+            android:textStyle="bold"
+            android:layout_marginBottom="4dp" />
+
+        <ImageView
+            android:id="@+id/ivFormFoto"
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:background="#EEEEEE"
+            android:contentDescription="Vista previa de la foto"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_receta_sin_imagen" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="16dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnFormTomarFoto"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:text="Tomar foto" />
+
+            <Button
+                android:id="@+id/btnFormElegirFoto"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Elegir foto" />
+        </LinearLayout>
+
+        <!-- Video: se graba o se elige y se reproduce aquí (vista previa) antes de subirlo. -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Video de preparación (MP4, máximo 30 MB):"
+            android:textStyle="bold"
+            android:layout_marginBottom="4dp" />
+
+        <VideoView
+            android:id="@+id/vvFormVideo"
+            android:layout_width="match_parent"
+            android:layout_height="220dp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvFormVideoEstado"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Sin video seleccionado." />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="16dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnFormGrabarVideo"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:text="Grabar video" />
+
+            <Button
+                android:id="@+id/btnFormElegirVideo"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Elegir video" />
+        </LinearLayout>
+
+        <!-- Indicador de carga mientras se guarda la receta y se suben los archivos. -->
+        <LinearLayout
+            android:id="@+id/layoutSubiendo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <ProgressBar
+                android:id="@+id/progressSubida"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:indeterminate="true"
+                android:max="100" />
+
+            <TextView
+                android:id="@+id/tvSubida"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Guardando..." />
+        </LinearLayout>
 
         <Button
             android:id="@+id/btnGuardar"

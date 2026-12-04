@@ -52,9 +52,9 @@ public class RecetasAdapter extends RecyclerView.Adapter<RecetasAdapter.RecetaVi
         holder.tvTiempo.setText("Tiempo: " + receta.getTiempoPreparacionMin() + " min");
         holder.tvPorciones.setText("Porciones: " + receta.getPorciones());
 
-        // Si la receta no tiene foto, la API responde 404 y queda el ícono por defecto.
+        // La API envía imagenUrl solo si la receta tiene foto; si no, queda el ícono por defecto.
         Glide.with(holder.ivImagen)
-                .load(RecetaRepository.urlImagen(receta.getId()))
+                .load(receta.getImagenUrl())
                 .signature(new ObjectKey(RecetaRepository.getVersionImagenes()))
                 .placeholder(R.drawable.ic_receta_sin_imagen)
                 .error(R.drawable.ic_receta_sin_imagen)

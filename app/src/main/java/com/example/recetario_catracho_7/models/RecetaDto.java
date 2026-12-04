@@ -34,6 +34,17 @@ public class RecetaDto {
     @SerializedName("fechaCreacion")
     private String fechaCreacion;
 
+    /** URL de GET api/recetas/{id}/imagen; null si la receta no tiene foto. */
+    @SerializedName("imagenUrl")
+    private String imagenUrl;
+
+    /** URL de GET api/recetas/{id}/video; null si la receta no tiene video. */
+    @SerializedName("videoUrl")
+    private String videoUrl;
+
+    public String getImagenUrl() { return imagenUrl; }
+    public String getVideoUrl() { return videoUrl; }
+
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
 

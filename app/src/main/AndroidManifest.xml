@@ -41,6 +41,11 @@
             android:exported="false"
             android:parentActivityName=".activities.MainActivity" />
 
+        <activity
+            android:name=".activities.ModoCocinaActivity"
+            android:exported="false"
+            android:parentActivityName=".activities.DetalleActivity" />
+
         <!-- Comparte con la app de camara el archivo donde debe guardar la foto o el video. -->
         <provider
             android:name="androidx.core.content.FileProvider"

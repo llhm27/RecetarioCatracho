@@ -1,11 +1,9 @@
 package com.example.recetario_catracho_7.repository;
 
-import com.example.recetario_catracho_7.BuildConfig;
 import com.example.recetario_catracho_7.api.RecetaApiService;
 import com.example.recetario_catracho_7.models.ArchivoGuardadoDto;
 import com.example.recetario_catracho_7.models.CategoriaDto;
 import com.example.recetario_catracho_7.models.CrearRecetaDto;
-import com.example.recetario_catracho_7.models.ImagenBase64Dto;
 import com.example.recetario_catracho_7.models.RecetaDto;
 import com.example.recetario_catracho_7.models.RecetaListaDto;
 import com.example.recetario_catracho_7.models.ResultadoPaginado;
@@ -59,9 +57,9 @@ public class RecetaRepository {
         apiService.crearReceta(dto).enqueue(new ApiCallback<>(callback, true));
     }
 
-    public void actualizarReceta(int id, CrearRecetaDto dto, RepositoryCallback<Void> callback) {
-        // PUT responde 204 No Content: no hay cuerpo que leer.
-        apiService.actualizarReceta(id, dto).enqueue(new ApiCallback<>(callback, false));
+    public void actualizarReceta(int id, CrearRecetaDto dto, RepositoryCallback<RecetaDto> callback) {
+        // PUT responde 200 OK con la receta actualizada.
+        apiService.actualizarReceta(id, dto).enqueue(new ApiCallback<>(callback, true));
     }
 
     public void eliminarReceta(int id, RepositoryCallback<Void> callback) {
@@ -73,9 +71,8 @@ public class RecetaRepository {
         apiService.obtenerCategorias().enqueue(new ApiCallback<>(callback, true));
     }
 
-    public void subirImagenBase64(int id, String nombreArchivo, String imagenBase64,
-                                  RepositoryCallback<ArchivoGuardadoDto> callback) {
-        apiService.subirImagenBase64(id, new ImagenBase64Dto(nombreArchivo, imagenBase64))
+    public void subirImagen(int id, MultipartBody.Part archivo, RepositoryCallback<ArchivoGuardadoDto> callback) {
+        apiService.subirImagen(id, archivo)
                 .enqueue(new ApiCallback<>(new RepositoryCallback<ArchivoGuardadoDto>() {
                     @Override
                     public void onSuccess(ArchivoGuardadoDto result) {
@@ -92,16 +89,6 @@ public class RecetaRepository {
 
     public void subirVideo(int id, MultipartBody.Part archivo, RepositoryCallback<ArchivoGuardadoDto> callback) {
         apiService.subirVideo(id, archivo).enqueue(new ApiCallback<>(callback, true, MENSAJE_SUBIDA_INTERRUMPIDA));
-    }
-
-    /** URL de GET api/recetas/{id}/imagen, para cargarla con Glide. */
-    public static String urlImagen(int id) {
-        return BuildConfig.API_BASE_URL + "api/recetas/" + id + "/imagen";
-    }
-
-    /** URL de GET api/recetas/{id}/video, que admite rangos para que ExoPlayer pueda avanzar. */
-    public static String urlVideo(int id) {
-        return BuildConfig.API_BASE_URL + "api/recetas/" + id + "/video";
     }
 
     public static long getVersionImagenes() {

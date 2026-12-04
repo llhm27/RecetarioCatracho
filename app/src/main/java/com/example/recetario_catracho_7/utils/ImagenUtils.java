@@ -6,16 +6,15 @@ import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
 import android.media.ExifInterface;
 import android.net.Uri;
-import android.util.Base64;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * Prepara una foto para enviarla a PUT api/recetas/{id}/imagen-base64: la reduce a un tamaño
- * razonable, la comprime en JPEG con Bitmap.compress y la convierte a texto con
- * Base64.encodeToString(..., Base64.NO_WRAP), sin saltos de línea.
+ * Prepara una foto para enviarla a PUT api/recetas/{id}/imagen (multipart/form-data): la reduce a un
+ * tamaño razonable y la comprime en JPEG con Bitmap.compress, así pesa unos cientos de KB y no
+ * supera el límite de 5 MB de la API.
  * Se debe llamar fuera del hilo principal porque decodificar y comprimir toma tiempo.
  */
 public final class ImagenUtils {
@@ -26,7 +25,7 @@ public final class ImagenUtils {
 
     private ImagenUtils() { }
 
-    public static String comprimirABase64(ContentResolver resolver, Uri uri) throws IOException {
+    public static byte[] comprimirAJpeg(ContentResolver resolver, Uri uri) throws IOException {
         // 1. Leer solo las dimensiones para no cargar en memoria una foto de 12 MP completa.
         BitmapFactory.Options dimensiones = new BitmapFactory.Options();
         dimensiones.inJustDecodeBounds = true;
@@ -51,11 +50,11 @@ public final class ImagenUtils {
         bitmap = escalar(bitmap);
         bitmap = corregirOrientacion(resolver, uri, bitmap);
 
-        // 3. Comprimir en JPEG y convertir a Base64 sin saltos de línea.
+        // 3. Comprimir en JPEG.
         ByteArrayOutputStream salida = new ByteArrayOutputStream();
         bitmap.compress(Bitmap.CompressFormat.JPEG, CALIDAD_JPEG, salida);
         bitmap.recycle();
-        return Base64.encodeToString(salida.toByteArray(), Base64.NO_WRAP);
+        return salida.toByteArray();
     }
 
     private static int calcularMuestreo(int ancho, int alto) {

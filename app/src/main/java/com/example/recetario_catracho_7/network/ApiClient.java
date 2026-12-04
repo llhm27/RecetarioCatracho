@@ -20,19 +20,22 @@ public class ApiClient {
             HttpLoggingInterceptor loggingCompleto = new HttpLoggingInterceptor();
             loggingCompleto.setLevel(HttpLoggingInterceptor.Level.BODY);
 
-            // La imagen en Base64 y el video pesan varios MB: en esas rutas solo se registran los
+            // La imagen y el video pesan varios MB: en esas rutas solo se registran los
             // encabezados para no llenar el Logcat ni leer el archivo dos veces.
             HttpLoggingInterceptor loggingEncabezados = new HttpLoggingInterceptor();
             loggingEncabezados.setLevel(HttpLoggingInterceptor.Level.HEADERS);
 
             Interceptor logging = chain -> {
                 String ruta = chain.request().url().encodedPath();
-                boolean esMultimedia = ruta.endsWith("/imagen-base64") || ruta.endsWith("/video");
+                boolean esMultimedia = ruta.endsWith("/imagen") || ruta.endsWith("/video");
                 return esMultimedia ? loggingEncabezados.intercept(chain) : loggingCompleto.intercept(chain);
             };
 
-            OkHttpClient client = new OkHttpClient.Builder()
-                    .addInterceptor(logging)
+            OkHttpClient.Builder constructor = new OkHttpClient.Builder();
+            // El registro de las peticiones solo se activa en la compilación debug, no en el APK release.
+            if (BuildConfig.DEBUG) constructor.addInterceptor(logging);
+
+            OkHttpClient client = constructor
                     .connectTimeout(30, TimeUnit.SECONDS)
                     // Lectura y escritura con mas margen para subir videos de hasta 30 MB.
                     .readTimeout(60, TimeUnit.SECONDS)
