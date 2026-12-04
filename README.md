@@ -10,19 +10,13 @@ Recetario Catracho es una API y una app Android para consultar recetas hondureñ
 
 ## Configurar la conexión
 
-La cadena de conexión está en `Recetario.Api/appsettings.json`, en `ConnectionStrings:Default`, y apunta a LocalDB:
-
-```json
-"ConnectionStrings": {
-  "Default": "Server=(localdb)\\MSSQLLocalDB;Database=RecetarioCatracho;Trusted_Connection=True;TrustServerCertificate=True"
-}
-```
-
-Si usas otra instancia (por ejemplo SQL Server Express), cambia el valor de `Server`. Si tu servidor necesita usuario y contraseña, no los subas al repositorio: guárdalos en User Secrets, que tienen prioridad sobre `appsettings.json` en desarrollo:
+La cadena de conexión **no** está en `appsettings.json` ni en GitHub. Se guarda en User Secrets (en tu computadora, fuera del repositorio). Por ejemplo, para LocalDB:
 
 ```powershell
-dotnet user-secrets set "ConnectionStrings:Default" "<tu cadena de conexión>" --project .\Recetario.Api\Recetario.Api.csproj
+dotnet user-secrets set "ConnectionStrings:Default" "Server=(localdb)\MSSQLLocalDB;Database=RecetarioCatracho;Trusted_Connection=True;TrustServerCertificate=True" --project .\Recetario.Api\Recetario.Api.csproj
 ```
+
+Si usas otra instancia (por ejemplo SQL Server Express o Docker), cambia el valor de `Server` y, si hace falta, agrega usuario y contraseña. También puedes usar la variable de entorno `ConnectionStrings__Default` (con dos guiones bajos), por ejemplo en un servidor. Si falta la cadena, la API no inicia y muestra un mensaje con este comando.
 
 ## Preparar y ejecutar el proyecto
 
@@ -60,7 +54,7 @@ Cada receta puede tener una imagen y un video. Los archivos se guardan en disco,
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| PUT | `/api/recetas/{id}/imagen-base64` | Recibe JSON `{ "nombreArchivo": "foto.jpg", "imagenBase64": "..." }`. Reemplaza la imagen anterior. |
+| PUT | `/api/recetas/{id}/imagen` | `multipart/form-data` con el campo `archivo` (JPG, PNG o WebP). Reemplaza la imagen anterior. |
 | GET | `/api/recetas/{id}/imagen` | Devuelve el archivo con su tipo de contenido (`image/jpeg`, `image/png` o `image/webp`). |
 | DELETE | `/api/recetas/{id}/imagen` | Elimina la imagen del disco y su ruta de la base de datos. |
 | PUT | `/api/recetas/{id}/video` | `multipart/form-data` con el campo `archivo` (MP4). Reemplaza el video anterior. |
@@ -73,26 +67,34 @@ Al eliminar una receta (`DELETE /api/recetas/{id}`) también se borran su imagen
 
 | Código | Cuándo |
 |---|---|
-| 400 | El texto no es Base64 válido, o el archivo está vacío. |
+| 400 | No se envió el archivo o está vacío. |
 | 413 | La imagen supera 5 MB o el video supera 30 MB. |
-| 415 | La imagen no es JPG, PNG o WebP, o el video no es MP4. El formato se comprueba con los primeros bytes del archivo, no solo con su nombre. |
+| 415 | La imagen no es JPG, PNG o WebP, o el video no es MP4. La API revisa la extensión, el tipo de contenido (`Content-Type`) y la firma del archivo (sus primeros bytes), no solo el nombre. |
 | 404 | La receta no existe, o no tiene imagen o video. |
 
-El video se envía como `multipart/form-data` porque en Base64 el tamaño aumentaría aproximadamente un tercio.
+`GET /api/recetas/{id}` devuelve `imagenUrl` y `videoUrl` (o `null` si la receta no tiene archivo), y la lista devuelve `imagenUrl` para la miniatura. `PUT /api/recetas/{id}` responde 200 con la receta actualizada.
+
+El archivo `Recetario.Api/Recetario.Api.http` también tiene ejemplos de subida de imagen y video; coloca los archivos de prueba en `Recetario.Api/pruebas/` (carpeta ignorada por Git).
 
 ### Pruebas en Postman
 
-Importa `postman/Recetario-Multimedia.postman_collection.json`, ajusta las variables `baseUrl` y `recetaId`, y ejecuta las solicitudes en orden. En las solicitudes de video elige el archivo en **Body → form-data → archivo → Select Files**.
+Importa `postman/Recetario-Multimedia.postman_collection.json`, ajusta las variables `baseUrl` y `recetaId`, y ejecuta las solicitudes en orden. En las solicitudes de imagen y de video elige el archivo en **Body → form-data → archivo → Select Files**.
 
 ## App Android
 
-La app está en la carpeta `app/` (Java, Retrofit, Glide, Media3 ExoPlayer y TextToSpeech). Lista las recetas con su foto, permite crearlas, editarlas y eliminarlas, y en el detalle de cada receta se puede:
+La app está en la carpeta `app/` (Java, Retrofit + OkHttp, Glide, Media3 ExoPlayer y TextToSpeech). Tiene cuatro pantallas:
 
-- **Foto:** "Elegir foto" abre el Photo Picker del sistema (no pide permisos de almacenamiento) y "Tomar foto" abre la cámara; el permiso de cámara se pide solo al tocar el botón. La foto se reduce a 1280 px, se comprime en JPEG con `Bitmap.compress`, se convierte a texto con `Base64.encodeToString(..., Base64.NO_WRAP)` y se envía a `PUT /api/recetas/{id}/imagen-base64`.
-- **Ver la imagen:** la lista y el detalle la cargan desde `GET /api/recetas/{id}/imagen` con Glide. Si la receta no tiene foto se muestra un ícono.
-- **Video:** "Grabar video" abre la cámara y "Elegir video" abre el Photo Picker. El video se envía como `MultipartBody.Part` (campo `archivo`) a `PUT /api/recetas/{id}/video` mostrando el porcentaje de subida, y se reproduce en el detalle con Media3 ExoPlayer desde `GET /api/recetas/{id}/video`.
-- **Texto a voz:** "Escuchar" lee en español el nombre, los datos, los ingredientes y los pasos de la receta. La barra de velocidad va de 0.5x a 2.0x (`setSpeechRate`); si se cambia mientras lee, sigue desde la línea actual con la nueva velocidad. "Detener" corta la lectura.
-- **Errores 413 y 415:** si la API rechaza el archivo se muestra un diálogo que explica el límite (imagen 5 MB, video 30 MB) o los formatos permitidos (JPG, PNG, WebP y MP4), junto con el detalle que envía la API.
+- **Lista de recetas:** tarjetas con miniatura, nombre, categoría y tiempo; búsqueda por nombre, filtro por categoría y botón flotante para agregar. Muestra estados de cargando, lista vacía y error de conexión con botón Reintentar.
+- **Detalle:** foto grande, datos generales, ingredientes y pasos, reproductor del video (Media3 ExoPlayer desde `videoUrl`, con soporte de rangos), botones **Escuchar ingredientes**, **Escuchar pasos** y **Detener**, velocidad de lectura **Lenta / Normal / Rápida** (`setSpeechRate`), botón **Modo cocina**, Editar y Eliminar (con confirmación).
+- **Formulario (crear y editar):** valida los campos antes de enviarlos, elige la categoría con un Spinner y permite **Tomar foto** / **Elegir foto** y **Grabar video** / **Elegir video** con vista previa antes de subirlos. Al guardar, primero se crea o actualiza la receta y después se suben la foto (comprimida en JPEG) a `PUT /api/recetas/{id}/imagen` y el video a `PUT /api/recetas/{id}/video`, ambos como `MultipartBody.Part` (campo `archivo`) y con un indicador de carga (el video muestra el porcentaje).
+- **Modo cocina:** un paso a la vez en letra grande, con **Anterior**, **Siguiente** y **Repetir**. Cada paso se lee en voz alta anunciando su número ("Paso 3 de 7: …"). La pantalla no se apaga mientras está abierta.
+
+Detalles técnicos:
+
+- El Photo Picker no necesita permisos de almacenamiento. El permiso de cámara se pide en tiempo de ejecución solo al tocar Tomar foto o Grabar video.
+- El texto a voz usa español de Honduras (`es-HN`) y, si no está disponible, español de España (`es-ES`). El motor se libera en `onDestroy()`.
+- La URL base de la API está en `BuildConfig.API_BASE_URL` (`app/build.gradle.kts`). `HttpLoggingInterceptor` solo se activa en la compilación debug.
+- **Errores 400, 404, 413 y 415:** se muestran mensajes claros con el detalle que envía la API (por ejemplo, los límites de 5 MB para la imagen y 30 MB para el video).
 
 ### Requisitos
 
@@ -114,11 +116,17 @@ La app está en la carpeta `app/` (Java, Retrofit, Glide, Media3 ExoPlayer y Tex
 
 ### Probar la foto, el video y la voz
 
-1. Crea una receta o abre una existente.
-2. Toca **Tomar foto**, acepta el permiso de cámara y toma la foto. Verás "Enviando imagen..." y luego la foto en el detalle; al volver, también aparece en la lista.
-3. Toca **Grabar video** (o **Elegir video**) y graba unos segundos. Verás el porcentaje de subida y luego el video en el reproductor del detalle.
-4. Toca **Escuchar**, mueve la barra de velocidad y escucha cómo cambia.
-5. Para ver los mensajes de error, elige un video de más de 30 MB (413) o un video que no sea MP4, por ejemplo `.webm` o `.3gp` (415).
+1. Toca el botón **+** o abre una receta y toca **Editar Receta**.
+2. Toca **Tomar foto** (acepta el permiso de cámara) o **Elegir foto**. La foto aparece en la vista previa.
+3. Toca **Grabar video** o **Elegir video**. El video aparece en la vista previa; tócalo para ver los controles y reproducirlo.
+4. Toca **Guardar Receta**. Verás "Subiendo foto..." y el porcentaje del video. Al terminar, el detalle muestra la foto y el video.
+5. En el detalle toca **Escuchar ingredientes** o **Escuchar pasos**, cambia la velocidad (Lenta, Normal o Rápida) y toca **Detener**.
+6. Toca **Modo cocina** y usa **Anterior**, **Siguiente** y **Repetir**.
+7. Para ver los mensajes de error, elige un video de más de 30 MB o un video que no sea MP4 (la app avisa antes de subirlo), o prueba los casos 413 y 415 con la colección de Postman.
+
+### Generar el APK
+
+En Android Studio: **Build → Generate App Bundles or APKs → Build APK(s)**. El archivo queda en `app/build/outputs/apk/debug/app-debug.apk`. Súbelo como archivo adjunto de un Release de GitHub (pestaña **Releases → Draft a new release**) para entregarlo.
 
 ## Integrantes
 

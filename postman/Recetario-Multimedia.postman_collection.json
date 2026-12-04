@@ -1,15 +1,15 @@
 {
   "info": {
-    "name": "Recetario Catracho - Imagen Base64 y video",
-    "description": "Pruebas de imagen (Base64) y video (multipart) de las recetas. Ajusta baseUrl y recetaId en las variables de la coleccion.",
+    "name": "Recetario Catracho - Imagen y video (multipart)",
+    "description": "Pruebas de imagen y video (multipart/form-data) de las recetas. Ajusta baseUrl y recetaId en las variables de la coleccion.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "Imagen (Base64)",
+      "name": "Imagen (multipart)",
       "item": [
         {
-          "name": "1. PUT imagen-base64 - OK (200)",
+          "name": "1. PUT imagen - OK (200)",
           "event": [
             {
               "listen": "test",
@@ -26,7 +26,7 @@
             "method": "PUT",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/recetas/{{recetaId}}/imagen-base64",
+              "raw": "{{baseUrl}}/api/recetas/{{recetaId}}/imagen",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -34,19 +34,20 @@
                 "api",
                 "recetas",
                 "{{recetaId}}",
-                "imagen-base64"
+                "imagen"
               ]
             },
             "body": {
-              "mode": "raw",
-              "raw": "{\n  \"nombreArchivo\": \"foto.png\",\n  \"imagenBase64\": \"{{base64Png}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": []
                 }
-              }
+              ]
             },
-            "description": "Imagen de prueba de 1x1 px. Para la evidencia del PDF reemplaza imagenBase64 por el Base64 de una foto real (JPG, PNG o WebP de hasta 5 MB)."
+            "description": "En Body > form-data, en la fila 'archivo' haz clic en 'Select Files' y elige una foto JPG, PNG o WebP de hasta 5 MB."
           }
         },
         {
@@ -81,7 +82,7 @@
           }
         },
         {
-          "name": "3. PUT imagen-base64 - Base64 invalido (400)",
+          "name": "3. PUT imagen - Sin archivo (400)",
           "event": [
             {
               "listen": "test",
@@ -97,7 +98,7 @@
             "method": "PUT",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/recetas/{{recetaId}}/imagen-base64",
+              "raw": "{{baseUrl}}/api/recetas/{{recetaId}}/imagen",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -105,22 +106,24 @@
                 "api",
                 "recetas",
                 "{{recetaId}}",
-                "imagen-base64"
+                "imagen"
               ]
             },
             "body": {
-              "mode": "raw",
-              "raw": "{\n  \"nombreArchivo\": \"foto.png\",\n  \"imagenBase64\": \"abc$$$\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": []
                 }
-              }
-            }
+              ]
+            },
+            "description": "Deja la fila 'archivo' sin archivo (o desmarcala). La API responde 400."
           }
         },
         {
-          "name": "4. PUT imagen-base64 - GIF no permitido (415)",
+          "name": "4. PUT imagen - GIF no permitido (415)",
           "event": [
             {
               "listen": "test",
@@ -136,7 +139,7 @@
             "method": "PUT",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/recetas/{{recetaId}}/imagen-base64",
+              "raw": "{{baseUrl}}/api/recetas/{{recetaId}}/imagen",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -144,22 +147,24 @@
                 "api",
                 "recetas",
                 "{{recetaId}}",
-                "imagen-base64"
+                "imagen"
               ]
             },
             "body": {
-              "mode": "raw",
-              "raw": "{\n  \"nombreArchivo\": \"animacion.gif\",\n  \"imagenBase64\": \"{{base64Gif}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": []
                 }
-              }
-            }
+              ]
+            },
+            "description": "Elige un archivo .gif. La API valida la extension, el tipo de contenido y la firma del archivo y responde 415."
           }
         },
         {
-          "name": "5. PUT imagen-base64 - Contenido que no es imagen (415)",
+          "name": "5. PUT imagen - Texto renombrado a .jpg (415)",
           "event": [
             {
               "listen": "test",
@@ -175,7 +180,7 @@
             "method": "PUT",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/recetas/{{recetaId}}/imagen-base64",
+              "raw": "{{baseUrl}}/api/recetas/{{recetaId}}/imagen",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -183,34 +188,25 @@
                 "api",
                 "recetas",
                 "{{recetaId}}",
-                "imagen-base64"
+                "imagen"
               ]
             },
             "body": {
-              "mode": "raw",
-              "raw": "{\n  \"nombreArchivo\": \"foto.png\",\n  \"imagenBase64\": \"{{base64Texto}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": []
                 }
-              }
+              ]
             },
-            "description": "El nombre dice .png pero el contenido es texto: se valida por los bytes reales, no por el nombre."
+            "description": "Crea un archivo de texto, renombralo a foto.jpg y eligelo. La extension parece valida, pero la firma del archivo no es de una imagen: 415."
           }
         },
         {
-          "name": "6. PUT imagen-base64 - Mas de 5 MB (413)",
+          "name": "6. PUT imagen - Mas de 5 MB (413)",
           "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// Base64 valido de 8 millones de caracteres (6 MB decodificados)",
-                  "pm.variables.set(\"base64Grande\", \"A\".repeat(8 * 1024 * 1024));"
-                ]
-              }
-            },
             {
               "listen": "test",
               "script": {
@@ -225,7 +221,7 @@
             "method": "PUT",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/recetas/{{recetaId}}/imagen-base64",
+              "raw": "{{baseUrl}}/api/recetas/{{recetaId}}/imagen",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -233,18 +229,20 @@
                 "api",
                 "recetas",
                 "{{recetaId}}",
-                "imagen-base64"
+                "imagen"
               ]
             },
             "body": {
-              "mode": "raw",
-              "raw": "{\n  \"nombreArchivo\": \"grande.jpg\",\n  \"imagenBase64\": \"{{base64Grande}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": []
                 }
-              }
-            }
+              ]
+            },
+            "description": "Elige una imagen JPG de mas de 5 MB. La API responde 413."
           }
         },
         {
@@ -581,18 +579,6 @@
     {
       "key": "recetaId",
       "value": "1"
-    },
-    {
-      "key": "base64Png",
-      "value": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
-    },
-    {
-      "key": "base64Gif",
-      "value": "R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
-    },
-    {
-      "key": "base64Texto",
-      "value": "aG9sYSBtdW5kbw=="
     }
   ]
 }
