@@ -26,7 +26,7 @@ public sealed class RecetaService(IRecetaRepository repositorio, IFileStorage al
         return await repositorio.CrearAsync(receta, cancellationToken);
     }
 
-    public async Task ActualizarAsync(int id, ActualizarRecetaDto dto, CancellationToken cancellationToken)
+    public async Task<RecetaDto> ActualizarAsync(int id, ActualizarRecetaDto dto, CancellationToken cancellationToken)
     {
         var receta = await repositorio.ObtenerEntidadPorIdAsync(id, cancellationToken)
             ?? throw new RecetaNoEncontradaException(id);
@@ -40,6 +40,7 @@ public sealed class RecetaService(IRecetaRepository repositorio, IFileStorage al
         receta.Pasos = dto.Pasos;
         receta.ValidarReglas();
         await repositorio.GuardarAsync(cancellationToken);
+        return (await repositorio.ObtenerPorIdAsync(id, cancellationToken))!;
     }
 
     public async Task EliminarAsync(int id, CancellationToken cancellationToken)

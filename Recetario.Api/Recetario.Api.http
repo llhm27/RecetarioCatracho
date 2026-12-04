@@ -172,6 +172,41 @@ Content-Type: application/json
   "pasos": "Cocinar todo hasta que esté tierno."
 }
 
+### Subir o reemplazar la imagen (multipart/form-data). Coloca una foto en Recetario.Api/pruebas/foto.jpg
+PUT {{Recetario_Api_HostAddress}}/api/recetas/{{baleadaId}}/imagen
+Content-Type: multipart/form-data; boundary=LimiteRecetario
+
+--LimiteRecetario
+Content-Disposition: form-data; name="archivo"; filename="foto.jpg"
+Content-Type: image/jpeg
+
+< ./pruebas/foto.jpg
+--LimiteRecetario--
+
+### Ver la imagen
+GET {{Recetario_Api_HostAddress}}/api/recetas/{{baleadaId}}/imagen
+
+### Subir o reemplazar el video MP4 (multipart/form-data). Coloca un video en Recetario.Api/pruebas/video.mp4
+PUT {{Recetario_Api_HostAddress}}/api/recetas/{{baleadaId}}/video
+Content-Type: multipart/form-data; boundary=LimiteRecetario
+
+--LimiteRecetario
+Content-Disposition: form-data; name="archivo"; filename="video.mp4"
+Content-Type: video/mp4
+
+< ./pruebas/video.mp4
+--LimiteRecetario--
+
+### Ver el video por rangos (responde 206 Partial Content)
+GET {{Recetario_Api_HostAddress}}/api/recetas/{{baleadaId}}/video
+Range: bytes=0-1023
+
+### Eliminar la imagen
+DELETE {{Recetario_Api_HostAddress}}/api/recetas/{{baleadaId}}/imagen
+
+### Eliminar el video
+DELETE {{Recetario_Api_HostAddress}}/api/recetas/{{baleadaId}}/video
+
 ### DELETE válido: sopa
 DELETE {{Recetario_Api_HostAddress}}/api/recetas/{{sopaId}}
 

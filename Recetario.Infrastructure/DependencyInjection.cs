@@ -16,8 +16,14 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuracion,
         string rutaContenido)
     {
-        var cadenaConexion = configuracion.GetConnectionString("Default")
-            ?? throw new InvalidOperationException("Falta la cadena ConnectionStrings:Default.");
+        // La cadena de conexión NO está en appsettings.json ni en GitHub: se lee de User Secrets (desarrollo)
+        // o de la variable de entorno ConnectionStrings__Default.
+        var cadenaConexion = configuracion.GetConnectionString("Default");
+        if (string.IsNullOrWhiteSpace(cadenaConexion))
+            throw new InvalidOperationException(
+                "Falta la cadena ConnectionStrings:Default. Guárdela con: dotnet user-secrets set " +
+                "\"ConnectionStrings:Default\" \"<cadena>\" --project Recetario.Api, " +
+                "o en la variable de entorno ConnectionStrings__Default.");
         services.AddDbContext<AppDbContext>(opciones => opciones.UseSqlServer(cadenaConexion));
         services.AddScoped<ICategoriaRepository, CategoriaRepository>();
         services.AddScoped<IRecetaRepository, RecetaRepository>();

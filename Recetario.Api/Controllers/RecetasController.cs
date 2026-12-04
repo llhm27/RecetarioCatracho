@@ -23,14 +23,19 @@ public sealed class RecetasController(IRecetaService servicio) : ControllerBase
                 Detail = "La página debe ser mayor o igual a 1 y pageSize debe estar entre 1 y 50."
             });
 
-        return Ok(await servicio.ObtenerAsync(search, categoriaId, dificultad, page, pageSize, cancellationToken));
+        var resultado = await servicio.ObtenerAsync(search, categoriaId, dificultad, page, pageSize, cancellationToken);
+        return Ok(resultado with
+        {
+            Elementos = resultado.Elementos.Select(receta => receta with { ImagenUrl = UrlAbsoluta(receta.ImagenUrl) })
+                .ToList()
+        });
     }
 
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(RecetaDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<RecetaDto>> ObtenerPorId(int id, CancellationToken cancellationToken) =>
-        Ok(await servicio.ObtenerPorIdAsync(id, cancellationToken));
+        Ok(ConUrlsAbsolutas(await servicio.ObtenerPorIdAsync(id, cancellationToken)));
 
     [HttpPost]
     [ProducesResponseType(typeof(RecetaDto), StatusCodes.Status201Created)]
@@ -38,20 +43,18 @@ public sealed class RecetasController(IRecetaService servicio) : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<RecetaDto>> Crear(CrearRecetaDto dto, CancellationToken cancellationToken)
     {
-        var receta = await servicio.CrearAsync(dto, cancellationToken);
+        var receta = ConUrlsAbsolutas(await servicio.CrearAsync(dto, cancellationToken));
         return CreatedAtAction(nameof(ObtenerPorId), new { id = receta.Id }, receta);
     }
 
     [HttpPut("{id:int}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(RecetaDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Actualizar(int id, ActualizarRecetaDto dto, CancellationToken cancellationToken)
-    {
-        await servicio.ActualizarAsync(id, dto, cancellationToken);
-        return NoContent();
-    }
+    public async Task<ActionResult<RecetaDto>> Actualizar(int id, ActualizarRecetaDto dto,
+        CancellationToken cancellationToken) =>
+        Ok(ConUrlsAbsolutas(await servicio.ActualizarAsync(id, dto, cancellationToken)));
 
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -61,4 +64,12 @@ public sealed class RecetasController(IRecetaService servicio) : ControllerBase
         await servicio.EliminarAsync(id, cancellationToken);
         return NoContent();
     }
+
+    // La capa Application devuelve rutas relativas ("/api/recetas/5/imagen"); aquí se completan con el
+    // esquema y el host de la solicitud para que la app pueda usarlas directamente con Glide o ExoPlayer.
+    private RecetaDto ConUrlsAbsolutas(RecetaDto receta) =>
+        receta with { ImagenUrl = UrlAbsoluta(receta.ImagenUrl), VideoUrl = UrlAbsoluta(receta.VideoUrl) };
+
+    private string? UrlAbsoluta(string? rutaRelativa) =>
+        rutaRelativa is null ? null : $"{Request.Scheme}://{Request.Host}{Request.PathBase}{rutaRelativa}";
 }
