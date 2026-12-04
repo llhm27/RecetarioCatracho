@@ -25,6 +25,12 @@ public class RecetaListaDto {
     @SerializedName("porciones")
     private int porciones;
 
+    /** URL de la miniatura; null si la receta no tiene foto. */
+    @SerializedName("imagenUrl")
+    private String imagenUrl;
+
+    public String getImagenUrl() { return imagenUrl; }
+
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
 

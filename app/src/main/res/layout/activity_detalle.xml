@@ -10,60 +10,15 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Foto de la receta: se descarga de GET api/recetas/{id}/imagen con Glide. -->
+        <!-- Foto grande de la receta: se descarga de imagenUrl (GET api/recetas/{id}/imagen) con Glide. -->
         <ImageView
             android:id="@+id/ivDetalleImagen"
             android:layout_width="match_parent"
-            android:layout_height="220dp"
+            android:layout_height="260dp"
             android:background="#EEEEEE"
             android:contentDescription="Foto de la receta"
             android:scaleType="centerCrop"
             android:src="@drawable/ic_receta_sin_imagen" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnTomarFoto"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:layout_weight="1"
-                android:text="Tomar foto" />
-
-            <Button
-                android:id="@+id/btnElegirFoto"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Elegir foto" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/layoutSubiendoImagen"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:visibility="gone">
-
-            <ProgressBar
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:indeterminate="true" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="Enviando imagen..." />
-        </LinearLayout>
 
         <TextView
             android:id="@+id/tvDetalleNombre"
@@ -118,7 +73,7 @@
                 android:textSize="14sp" />
         </LinearLayout>
 
-        <!-- Lectura en voz alta de la receta con TextToSpeech en español. -->
+        <!-- Lectura en voz alta con TextToSpeech en español: ingredientes, pasos y Modo cocina. -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -146,38 +101,40 @@
                     android:orientation="horizontal">
 
                     <Button
-                        android:id="@+id/btnEscuchar"
+                        android:id="@+id/btnEscucharIngredientes"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="8dp"
                         android:layout_weight="1"
                         android:enabled="false"
-                        android:text="Escuchar" />
+                        android:text="Escuchar ingredientes" />
 
                     <Button
-                        android:id="@+id/btnDetenerLectura"
-                        style="?attr/materialButtonOutlinedStyle"
+                        android:id="@+id/btnEscucharPasos"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:enabled="false"
-                        android:text="Detener" />
+                        android:text="Escuchar pasos" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/tvVelocidad"
+                <Button
+                    android:id="@+id/btnDetenerLectura"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:enabled="false"
+                    android:text="Detener" />
+
+                <include layout="@layout/view_velocidad" />
+
+                <Button
+                    android:id="@+id/btnModoCocina"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Velocidad: 1.0x" />
-
-                <!-- 0 = 0.5x, 5 = 1.0x, 15 = 2.0x (pasos de 0.1). -->
-                <SeekBar
-                    android:id="@+id/seekVelocidad"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:max="15"
-                    android:progress="5" />
+                    android:enabled="false"
+                    android:text="Modo cocina (un paso a la vez)" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -215,7 +172,7 @@
             android:layout_marginTop="4dp"
             android:layout_marginBottom="16dp" />
 
-        <!-- Video de la receta: se reproduce desde GET api/recetas/{id}/video con Media3 ExoPlayer. -->
+        <!-- Video de preparación: se reproduce desde videoUrl (GET api/recetas/{id}/video) con Media3 ExoPlayer. -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -240,51 +197,6 @@
             android:layout_marginTop="8dp"
             android:text="Cargando video..."
             android:textSize="14sp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnGrabarVideo"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:layout_weight="1"
-                android:text="Grabar video" />
-
-            <Button
-                android:id="@+id/btnElegirVideo"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Elegir video" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/layoutSubiendoVideo"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <ProgressBar
-                android:id="@+id/progressVideo"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:max="100" />
-
-            <TextView
-                android:id="@+id/tvProgresoVideo"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Subiendo video..." />
-        </LinearLayout>
 
         <Button
             android:id="@+id/btnEditar"
