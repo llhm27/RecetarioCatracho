@@ -8,18 +8,23 @@ namespace Recetario.Api.Controllers;
 [Route("api/recetas/{id:int}")]
 public sealed class RecetasMultimediaController(IRecetaMultimediaService servicio) : ControllerBase
 {
-    // ---------------------------------------------------------------- Imagen (JSON con Base64)
+    // ---------------------------------------------------------------- Imagen (multipart/form-data)
 
-    [HttpPut("imagen-base64")]
+    [HttpPut("imagen")]
+    [Consumes("multipart/form-data")]
     [RequestSizeLimit(LimitesArchivo.MaxCuerpoImagenBytes)]
     [ProducesResponseType(typeof(ArchivoGuardadoDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status413PayloadTooLarge)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status415UnsupportedMediaType)]
-    public async Task<ActionResult<ArchivoGuardadoDto>> SubirImagen(int id, ImagenBase64Dto dto,
-        CancellationToken cancellationToken) =>
-        Ok(await servicio.GuardarImagenBase64Async(id, dto, cancellationToken));
+    public async Task<ActionResult<ArchivoGuardadoDto>> SubirImagen(int id, IFormFile archivo,
+        CancellationToken cancellationToken)
+    {
+        await using var contenido = archivo.OpenReadStream();
+        return Ok(await servicio.GuardarImagenAsync(id, contenido, archivo.Length, archivo.FileName,
+            archivo.ContentType, cancellationToken));
+    }
 
     [HttpGet("imagen")]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -54,7 +59,7 @@ public sealed class RecetasMultimediaController(IRecetaMultimediaService servici
     {
         await using var contenido = archivo.OpenReadStream();
         return Ok(await servicio.GuardarVideoAsync(id, contenido, archivo.Length, archivo.FileName,
-            cancellationToken));
+            archivo.ContentType, cancellationToken));
     }
 
     [HttpGet("video")]

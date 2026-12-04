@@ -27,7 +27,8 @@ public sealed class RecetaRepository(AppDbContext contexto) : IRecetaRepository
             .Skip((pagina - 1) * tamanoPagina)
             .Take(tamanoPagina)
             .Select(receta => new RecetaListaDto(receta.Id, receta.Nombre, receta.CategoriaId,
-                receta.Categoria.Nombre, receta.Dificultad, receta.TiempoPreparacionMin, receta.Porciones))
+                receta.Categoria.Nombre, receta.Dificultad, receta.TiempoPreparacionMin, receta.Porciones,
+                receta.ImagenRuta == null ? null : "/api/recetas/" + receta.Id + "/imagen"))
             .ToListAsync(cancellationToken);
         return new ResultadoPaginado<RecetaListaDto>(elementos, total, pagina, tamanoPagina);
     }
@@ -37,7 +38,10 @@ public sealed class RecetaRepository(AppDbContext contexto) : IRecetaRepository
             .Where(receta => receta.Id == id)
             .Select(receta => new RecetaDto(receta.Id, receta.Nombre, receta.CategoriaId,
                 receta.Categoria.Nombre, receta.Dificultad, receta.TiempoPreparacionMin, receta.Porciones,
-                receta.Ingredientes, receta.Pasos, receta.FechaCreacion))
+                receta.Ingredientes, receta.Pasos, receta.FechaCreacion,
+                // Rutas relativas de los endpoints que sirven los archivos (null si la receta no tiene archivo).
+                receta.ImagenRuta == null ? null : "/api/recetas/" + receta.Id + "/imagen",
+                receta.VideoRuta == null ? null : "/api/recetas/" + receta.Id + "/video"))
             .SingleOrDefaultAsync(cancellationToken);
 
     public Task<Receta?> ObtenerEntidadPorIdAsync(int id, CancellationToken cancellationToken) =>
