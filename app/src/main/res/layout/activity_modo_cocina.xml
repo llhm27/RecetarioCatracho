@@ -50,7 +50,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
+        android:baselineAligned="false"
         android:orientation="horizontal">
+
+        <!-- Texto en una sola línea: se achica solo (18sp a 12sp) si la pantalla es angosta,
+             y los tres botones tienen la misma altura y alineación. -->
 
         <Button
             android:id="@+id/btnCocinaAnterior"
@@ -60,7 +64,13 @@
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:text="Anterior"
-            android:textSize="18sp" />
+            android:autoSizeMaxTextSize="18sp"
+            android:autoSizeMinTextSize="12sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:maxLines="1"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp" />
 
         <Button
             android:id="@+id/btnCocinaRepetir"
@@ -69,7 +79,13 @@
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:text="Repetir"
-            android:textSize="18sp" />
+            android:autoSizeMaxTextSize="18sp"
+            android:autoSizeMinTextSize="12sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:maxLines="1"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp" />
 
         <Button
             android:id="@+id/btnCocinaSiguiente"
@@ -77,7 +93,13 @@
             android:layout_height="@dimen/alto_botones_cocina"
             android:layout_weight="1"
             android:text="Siguiente"
-            android:textSize="18sp" />
+            android:autoSizeMaxTextSize="18sp"
+            android:autoSizeMinTextSize="12sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:maxLines="1"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp" />
     </LinearLayout>
 
     <Button
