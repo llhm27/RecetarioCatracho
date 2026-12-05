@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.recetario_catracho_7.R;
 import com.example.recetario_catracho_7.utils.ControlVelocidad;
 import com.example.recetario_catracho_7.utils.LectorVoz;
+import com.example.recetario_catracho_7.utils.Pantalla;
 
 import java.util.List;
 
@@ -39,6 +40,7 @@ public class ModoCocinaActivity extends AppCompatActivity implements LectorVoz.L
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_modo_cocina);
+        Pantalla.ajustarABordes(this);
         // Con las manos sucias no se puede desbloquear el teléfono: la pantalla no se apaga.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 

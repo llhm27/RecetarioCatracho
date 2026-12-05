@@ -24,6 +24,7 @@ import com.example.recetario_catracho_7.models.RecetaDto;
 import com.example.recetario_catracho_7.repository.RecetaRepository;
 import com.example.recetario_catracho_7.utils.ControlVelocidad;
 import com.example.recetario_catracho_7.utils.LectorVoz;
+import com.example.recetario_catracho_7.utils.Pantalla;
 
 /**
  * Detalle de la receta: foto grande, datos generales, ingredientes, pasos, video de preparación
@@ -54,6 +55,7 @@ public class DetalleActivity extends AppCompatActivity implements LectorVoz.List
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_detalle);
+        Pantalla.ajustarABordes(this);
 
         repository = new RecetaRepository();
 

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Medidas para teléfonos en vertical. values-land y values-sw600dp las ajustan para horizontal y tabletas. -->
+<resources>
+    <dimen name="margen_pantalla">16dp</dimen>
+    <dimen name="alto_imagen_detalle">240dp</dimen>
+    <dimen name="alto_video">220dp</dimen>
+    <dimen name="alto_foto_formulario">200dp</dimen>
+    <dimen name="tamano_miniatura">72dp</dimen>
+    <dimen name="alto_botones_cocina">64dp</dimen>
+</resources>

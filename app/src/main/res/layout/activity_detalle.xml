@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="16dp">
+    android:padding="@dimen/margen_pantalla">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -14,7 +14,7 @@
         <ImageView
             android:id="@+id/ivDetalleImagen"
             android:layout_width="match_parent"
-            android:layout_height="260dp"
+            android:layout_height="@dimen/alto_imagen_detalle"
             android:background="#EEEEEE"
             android:contentDescription="Foto de la receta"
             android:scaleType="centerCrop"
@@ -78,7 +78,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
-            app:cardCornerRadius="8dp">
+            app:cardBackgroundColor="@color/primary_container"
+            app:cardCornerRadius="8dp"
+            app:strokeColor="@color/primary"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -184,7 +187,7 @@
         <androidx.media3.ui.PlayerView
             android:id="@+id/playerVideo"
             android:layout_width="match_parent"
-            android:layout_height="220dp"
+            android:layout_height="@dimen/alto_video"
             android:layout_marginTop="8dp"
             android:background="#000000"
             android:visibility="gone"

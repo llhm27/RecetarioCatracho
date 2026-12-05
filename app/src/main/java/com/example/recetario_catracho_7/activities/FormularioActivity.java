@@ -38,6 +38,7 @@ import com.example.recetario_catracho_7.models.RecetaDto;
 import com.example.recetario_catracho_7.network.ProgresoRequestBody;
 import com.example.recetario_catracho_7.repository.RecetaRepository;
 import com.example.recetario_catracho_7.utils.ImagenUtils;
+import com.example.recetario_catracho_7.utils.Pantalla;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.io.File;
@@ -135,6 +136,7 @@ public class FormularioActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_formulario);
+        Pantalla.ajustarABordes(this);
 
         repository = new RecetaRepository();
         tvFormTitle = findViewById(R.id.tvFormTitle);

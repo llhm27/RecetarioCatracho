@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tabletas y pantallas grandes: más margen a los lados y foto y video más grandes. -->
+<resources>
+    <dimen name="margen_pantalla">48dp</dimen>
+    <dimen name="alto_imagen_detalle">380dp</dimen>
+    <dimen name="alto_video">360dp</dimen>
+    <dimen name="alto_foto_formulario">320dp</dimen>
+    <dimen name="tamano_miniatura">96dp</dimen>
+    <dimen name="alto_botones_cocina">80dp</dimen>
+</resources>

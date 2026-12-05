@@ -26,6 +26,7 @@ import com.example.recetario_catracho_7.models.CategoriaDto;
 import com.example.recetario_catracho_7.models.RecetaListaDto;
 import com.example.recetario_catracho_7.models.ResultadoPaginado;
 import com.example.recetario_catracho_7.repository.RecetaRepository;
+import com.example.recetario_catracho_7.utils.Pantalla;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.util.ArrayList;
@@ -60,6 +61,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        Pantalla.ajustarABordes(this);
 
         Log.d("API_CONFIG", ">>> MainActivity iniciada. API_BASE_URL = " + BuildConfig.API_BASE_URL);
 

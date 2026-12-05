@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="16dp">
+    android:padding="@dimen/margen_pantalla">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -133,7 +133,7 @@
         <ImageView
             android:id="@+id/ivFormFoto"
             android:layout_width="match_parent"
-            android:layout_height="200dp"
+            android:layout_height="@dimen/alto_foto_formulario"
             android:background="#EEEEEE"
             android:contentDescription="Vista previa de la foto"
             android:scaleType="centerCrop"
@@ -175,7 +175,7 @@
         <VideoView
             android:id="@+id/vvFormVideo"
             android:layout_width="match_parent"
-            android:layout_height="220dp"
+            android:layout_height="@dimen/alto_video"
             android:visibility="gone" />
 
         <TextView

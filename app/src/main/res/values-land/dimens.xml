@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Teléfono en horizontal: la pantalla es baja, así que la foto y el video ocupan menos alto. -->
+<resources>
+    <dimen name="margen_pantalla">24dp</dimen>
+    <dimen name="alto_imagen_detalle">180dp</dimen>
+    <dimen name="alto_video">240dp</dimen>
+    <dimen name="alto_foto_formulario">160dp</dimen>
+    <dimen name="alto_botones_cocina">52dp</dimen>
+</resources>
