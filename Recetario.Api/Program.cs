@@ -20,7 +20,9 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
-app.UseHttpsRedirection();
+// En desarrollo la API corre solo con http (puerto 5009) para que el emulador la use en 10.0.2.2:5009.
+if (!app.Environment.IsDevelopment())
+    app.UseHttpsRedirection();
 app.MapControllers();
 
 app.Run();

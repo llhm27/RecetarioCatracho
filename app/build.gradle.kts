@@ -11,7 +11,10 @@ android {
     defaultConfig {
         applicationId = "com.example.recetario_catracho_7"
         minSdk = 26
-        targetSdk = 37
+        // targetSdk 36: con 37 (Android 17) la app necesita el permiso en tiempo de ejecución
+        // ACCESS_LOCAL_NETWORK para llegar a 10.0.2.2 o a la IP de la computadora, y sin él las
+        // peticiones a la API local se quedan sin respuesta ("No se pudo conectar con el servidor").
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0"
 

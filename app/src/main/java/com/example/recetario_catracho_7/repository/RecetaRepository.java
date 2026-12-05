@@ -10,6 +10,8 @@ import com.example.recetario_catracho_7.models.ResultadoPaginado;
 import com.example.recetario_catracho_7.network.ApiClient;
 import com.example.recetario_catracho_7.utils.ErrorUtils;
 
+import android.util.Log;
+
 import java.util.List;
 import okhttp3.MultipartBody;
 import retrofit2.Call;
@@ -124,6 +126,8 @@ public class RecetaRepository {
 
         @Override
         public void onFailure(Call<T> call, Throwable t) {
+            // La causa real (tiempo agotado, conexión rechazada, JSON inválido...) queda en Logcat.
+            Log.e("RecetaRepository", "Falló " + call.request().method() + " " + call.request().url(), t);
             callback.onError(mensajeSinConexion);
         }
     }
