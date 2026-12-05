@@ -6,6 +6,7 @@ public interface IRecetaMultimediaService
 {
     Task<ArchivoGuardadoDto> GuardarImagenAsync(int id, Stream contenido, long longitud, string nombreArchivo,
         string? tipoContenido, CancellationToken cancellationToken);
+    Task<ArchivoGuardadoDto> GuardarImagenBase64Async(int id, ImagenBase64Dto dto, CancellationToken cancellationToken);
     Task<ArchivoDescarga> ObtenerImagenAsync(int id, CancellationToken cancellationToken);
     Task EliminarImagenAsync(int id, CancellationToken cancellationToken);
 

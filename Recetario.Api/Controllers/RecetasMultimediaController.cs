@@ -8,6 +8,20 @@ namespace Recetario.Api.Controllers;
 [Route("api/recetas/{id:int}")]
 public sealed class RecetasMultimediaController(IRecetaMultimediaService servicio) : ControllerBase
 {
+    // ---------------------------------------------------------------- Imagen (JSON con Base64)
+
+    [HttpPut("imagen-base64")]
+    [Consumes("application/json")]
+    [RequestSizeLimit(LimitesArchivo.MaxCuerpoImagenBase64Bytes)]
+    [ProducesResponseType(typeof(ArchivoGuardadoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status413PayloadTooLarge)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status415UnsupportedMediaType)]
+    public async Task<ActionResult<ArchivoGuardadoDto>> SubirImagenBase64(int id, ImagenBase64Dto dto,
+        CancellationToken cancellationToken) =>
+        Ok(await servicio.GuardarImagenBase64Async(id, dto, cancellationToken));
+
     // ---------------------------------------------------------------- Imagen (multipart/form-data)
 
     [HttpPut("imagen")]

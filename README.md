@@ -54,6 +54,7 @@ Cada receta puede tener una imagen y un video. Los archivos se guardan en disco,
 
 | Método | Ruta | Descripción |
 |---|---|---|
+| PUT | `/api/recetas/{id}/imagen-base64` | JSON con `nombreArchivo` e `imagenBase64` (JPG, PNG o WebP en Base64). La API lo decodifica con `Convert.FromBase64String`. Es el que usa la app Android. Reemplaza la imagen anterior. |
 | PUT | `/api/recetas/{id}/imagen` | `multipart/form-data` con el campo `archivo` (JPG, PNG o WebP). Reemplaza la imagen anterior. |
 | GET | `/api/recetas/{id}/imagen` | Devuelve el archivo con su tipo de contenido (`image/jpeg`, `image/png` o `image/webp`). |
 | DELETE | `/api/recetas/{id}/imagen` | Elimina la imagen del disco y su ruta de la base de datos. |
@@ -67,7 +68,7 @@ Al eliminar una receta (`DELETE /api/recetas/{id}`) también se borran su imagen
 
 | Código | Cuándo |
 |---|---|
-| 400 | No se envió el archivo o está vacío. |
+| 400 | No se envió el archivo, está vacío o el texto no es un Base64 válido. |
 | 413 | La imagen supera 5 MB o el video supera 30 MB. |
 | 415 | La imagen no es JPG, PNG o WebP, o el video no es MP4. La API revisa la extensión, el tipo de contenido (`Content-Type`) y la firma del archivo (sus primeros bytes), no solo el nombre. |
 | 404 | La receta no existe, o no tiene imagen o video. |
@@ -86,7 +87,7 @@ La app está en la carpeta `app/` (Java, Retrofit + OkHttp, Glide, Media3 ExoPla
 
 - **Lista de recetas:** tarjetas con miniatura, nombre, categoría y tiempo; búsqueda por nombre, filtro por categoría y botón flotante para agregar. Muestra estados de cargando, lista vacía y error de conexión con botón Reintentar.
 - **Detalle:** foto grande, datos generales, ingredientes y pasos, reproductor del video (Media3 ExoPlayer desde `videoUrl`, con soporte de rangos), botones **Escuchar ingredientes**, **Escuchar pasos** y **Detener**, velocidad de lectura **Lenta / Normal / Rápida** (`setSpeechRate`), botón **Modo cocina**, Editar y Eliminar (con confirmación).
-- **Formulario (crear y editar):** valida los campos antes de enviarlos, elige la categoría con un Spinner y permite **Tomar foto** / **Elegir foto** y **Grabar video** / **Elegir video** con vista previa antes de subirlos. Al guardar, primero se crea o actualiza la receta y después se suben la foto (comprimida en JPEG) a `PUT /api/recetas/{id}/imagen` y el video a `PUT /api/recetas/{id}/video`, ambos como `MultipartBody.Part` (campo `archivo`) y con un indicador de carga (el video muestra el porcentaje).
+- **Formulario (crear y editar):** valida los campos antes de enviarlos, elige la categoría con un Spinner y permite **Tomar foto** / **Elegir foto** y **Grabar video** / **Elegir video** con vista previa antes de subirlos. Al guardar, primero se crea o actualiza la receta. Después la foto se reduce a 1280 px, se comprime con `Bitmap.compress` (JPEG 80), se convierte con `Base64.encodeToString(..., Base64.NO_WRAP)` y se envía a `PUT /api/recetas/{id}/imagen-base64`. El video se sube a `PUT /api/recetas/{id}/video` como `MultipartBody.Part` (campo `archivo`). Ambas subidas muestran un indicador de carga (el video muestra el porcentaje).
 - **Modo cocina:** un paso a la vez en letra grande, con **Anterior**, **Siguiente** y **Repetir**. Cada paso se lee en voz alta anunciando su número ("Paso 3 de 7: …"). La pantalla no se apaga mientras está abierta.
 
 Detalles técnicos:

@@ -4,6 +4,7 @@ import com.example.recetario_catracho_7.api.RecetaApiService;
 import com.example.recetario_catracho_7.models.ArchivoGuardadoDto;
 import com.example.recetario_catracho_7.models.CategoriaDto;
 import com.example.recetario_catracho_7.models.CrearRecetaDto;
+import com.example.recetario_catracho_7.models.ImagenBase64Dto;
 import com.example.recetario_catracho_7.models.RecetaDto;
 import com.example.recetario_catracho_7.models.RecetaListaDto;
 import com.example.recetario_catracho_7.models.ResultadoPaginado;
@@ -72,6 +73,23 @@ public class RecetaRepository {
 
     public void obtenerCategorias(RepositoryCallback<List<CategoriaDto>> callback) {
         apiService.obtenerCategorias().enqueue(new ApiCallback<>(callback, true));
+    }
+
+    /** Envía la foto como texto Base64 a PUT api/recetas/{id}/imagen-base64. */
+    public void subirImagenBase64(int id, ImagenBase64Dto dto, RepositoryCallback<ArchivoGuardadoDto> callback) {
+        apiService.subirImagenBase64(id, dto)
+                .enqueue(new ApiCallback<>(new RepositoryCallback<ArchivoGuardadoDto>() {
+                    @Override
+                    public void onSuccess(ArchivoGuardadoDto result) {
+                        versionImagenes = System.currentTimeMillis();
+                        callback.onSuccess(result);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        callback.onError(message);
+                    }
+                }, true, MENSAJE_SUBIDA_INTERRUMPIDA));
     }
 
     public void subirImagen(int id, MultipartBody.Part archivo, RepositoryCallback<ArchivoGuardadoDto> callback) {

@@ -6,15 +6,16 @@ import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
 import android.media.ExifInterface;
 import android.net.Uri;
+import android.util.Base64;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * Prepara una foto para enviarla a PUT api/recetas/{id}/imagen (multipart/form-data): la reduce a un
- * tamaño razonable y la comprime en JPEG con Bitmap.compress, así pesa unos cientos de KB y no
- * supera el límite de 5 MB de la API.
+ * Prepara una foto para enviarla a PUT api/recetas/{id}/imagen-base64: la reduce a un tamaño
+ * razonable, la comprime en JPEG con Bitmap.compress (así pesa unos cientos de KB y no supera el
+ * límite de 5 MB de la API) y la convierte a texto con Base64.encodeToString (NO_WRAP).
  * Se debe llamar fuera del hilo principal porque decodificar y comprimir toma tiempo.
  */
 public final class ImagenUtils {
@@ -55,6 +56,15 @@ public final class ImagenUtils {
         bitmap.compress(Bitmap.CompressFormat.JPEG, CALIDAD_JPEG, salida);
         bitmap.recycle();
         return salida.toByteArray();
+    }
+
+    /**
+     * Comprime la foto (ver {@link #comprimirAJpeg}) y la convierte a texto Base64. NO_WRAP evita los
+     * saltos de línea cada 76 caracteres, que romperían el JSON o la decodificación en la API.
+     */
+    public static String comprimirABase64(ContentResolver resolver, Uri uri) throws IOException {
+        byte[] jpeg = comprimirAJpeg(resolver, uri);
+        return Base64.encodeToString(jpeg, Base64.NO_WRAP);
     }
 
     private static int calcularMuestreo(int ancho, int alto) {

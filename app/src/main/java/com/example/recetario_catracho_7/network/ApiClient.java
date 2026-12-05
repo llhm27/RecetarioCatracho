@@ -27,7 +27,7 @@ public class ApiClient {
 
             Interceptor logging = chain -> {
                 String ruta = chain.request().url().encodedPath();
-                boolean esMultimedia = ruta.endsWith("/imagen") || ruta.endsWith("/video");
+                boolean esMultimedia = ruta.endsWith("/imagen") || ruta.endsWith("/imagen-base64") || ruta.endsWith("/video");
                 return esMultimedia ? loggingEncabezados.intercept(chain) : loggingCompleto.intercept(chain);
             };
 

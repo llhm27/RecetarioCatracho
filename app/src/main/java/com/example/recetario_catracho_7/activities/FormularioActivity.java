@@ -33,6 +33,7 @@ import com.example.recetario_catracho_7.models.ArchivoGuardadoDto;
 import com.example.recetario_catracho_7.models.CategoriaDto;
 import com.example.recetario_catracho_7.models.CrearRecetaDto;
 import com.example.recetario_catracho_7.models.Dificultad;
+import com.example.recetario_catracho_7.models.ImagenBase64Dto;
 import com.example.recetario_catracho_7.models.RecetaDto;
 import com.example.recetario_catracho_7.network.ProgresoRequestBody;
 import com.example.recetario_catracho_7.repository.RecetaRepository;
@@ -49,7 +50,6 @@ import java.util.concurrent.Executors;
 
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
-import okhttp3.RequestBody;
 
 /**
  * Crear y editar una receta. Además de los datos, permite tomar o elegir la foto y grabar o elegir
@@ -505,7 +505,10 @@ public class FormularioActivity extends AppCompatActivity {
         }
     }
 
-    /** Paso 2: comprime la foto en segundo plano y la envía como multipart/form-data. */
+    /**
+     * Paso 2: en segundo plano reduce la foto, la comprime con Bitmap.compress y la convierte a Base64
+     * (NO_WRAP); después la envía como JSON a PUT api/recetas/{id}/imagen-base64.
+     */
     private void subirFotoPendiente() {
         if (fotoPendiente == null) {
             subirVideoPendiente();
@@ -515,8 +518,8 @@ public class FormularioActivity extends AppCompatActivity {
         Uri uri = fotoPendiente;
         executor.execute(() -> {
             try {
-                byte[] jpeg = ImagenUtils.comprimirAJpeg(getContentResolver(), uri);
-                runOnUiThread(() -> enviarFoto(jpeg));
+                String base64 = ImagenUtils.comprimirABase64(getContentResolver(), uri);
+                runOnUiThread(() -> enviarFoto(base64));
             } catch (IOException | OutOfMemoryError e) {
                 String mensaje = e instanceof IOException && e.getMessage() != null
                         ? e.getMessage()
@@ -526,11 +529,10 @@ public class FormularioActivity extends AppCompatActivity {
         });
     }
 
-    private void enviarFoto(byte[] jpeg) {
+    private void enviarFoto(String base64) {
         if (isDestroyed()) return;
-        RequestBody cuerpo = RequestBody.create(jpeg, MediaType.parse("image/jpeg"));
-        MultipartBody.Part parte = MultipartBody.Part.createFormData("archivo", "receta_" + recetaId + ".jpg", cuerpo);
-        repository.subirImagen(recetaId, parte, new RecetaRepository.RepositoryCallback<ArchivoGuardadoDto>() {
+        ImagenBase64Dto dto = new ImagenBase64Dto("receta_" + recetaId + ".jpg", base64);
+        repository.subirImagenBase64(recetaId, dto, new RecetaRepository.RepositoryCallback<ArchivoGuardadoDto>() {
             @Override
             public void onSuccess(ArchivoGuardadoDto result) {
                 if (isDestroyed()) return;

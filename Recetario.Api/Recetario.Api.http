@@ -172,6 +172,24 @@ Content-Type: application/json
   "pasos": "Cocinar todo hasta que esté tierno."
 }
 
+### Subir o reemplazar la imagen en Base64 (JSON). Ejemplo con un PNG de 1x1 píxel
+PUT {{Recetario_Api_HostAddress}}/api/recetas/{{baleadaId}}/imagen-base64
+Content-Type: application/json
+
+{
+  "nombreArchivo": "pixel.png",
+  "imagenBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP438AAAAQBAYDFKhhdAAAAAElFTkSuQmCC"
+}
+
+### Caso rechazado: el texto no es Base64 válido (400)
+PUT {{Recetario_Api_HostAddress}}/api/recetas/{{baleadaId}}/imagen-base64
+Content-Type: application/json
+
+{
+  "nombreArchivo": "foto.jpg",
+  "imagenBase64": "esto no es base64"
+}
+
 ### Subir o reemplazar la imagen (multipart/form-data). Coloca una foto en Recetario.Api/pruebas/foto.jpg
 PUT {{Recetario_Api_HostAddress}}/api/recetas/{{baleadaId}}/imagen
 Content-Type: multipart/form-data; boundary=LimiteRecetario

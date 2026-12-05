@@ -3,6 +3,7 @@ package com.example.recetario_catracho_7.api;
 import com.example.recetario_catracho_7.models.ArchivoGuardadoDto;
 import com.example.recetario_catracho_7.models.CategoriaDto;
 import com.example.recetario_catracho_7.models.CrearRecetaDto;
+import com.example.recetario_catracho_7.models.ImagenBase64Dto;
 import com.example.recetario_catracho_7.models.RecetaDto;
 import com.example.recetario_catracho_7.models.RecetaListaDto;
 import com.example.recetario_catracho_7.models.ResultadoPaginado;
@@ -41,6 +42,10 @@ public interface RecetaApiService {
 
     @DELETE("api/recetas/{id}")
     Call<Void> eliminarReceta(@Path("id") int id);
+
+    /** Imagen comprimida en JPEG y convertida a Base64 (NO_WRAP), enviada como JSON. */
+    @PUT("api/recetas/{id}/imagen-base64")
+    Call<ArchivoGuardadoDto> subirImagenBase64(@Path("id") int id, @Body ImagenBase64Dto dto);
 
     /** Imagen (JPG, PNG o WebP) en multipart/form-data, en el campo "archivo". */
     @Multipart

@@ -9,9 +9,61 @@ public sealed class RecetaMultimediaService(IRecetaRepository repositorio, IFile
     private const string CarpetaImagenes = "imagenes";
     private const string CarpetaVideos = "videos";
 
+    // 5 MB en Base64 son cerca de 7 millones de caracteres. Se deja margen para el prefijo
+    // "data:image/...;base64," y así se evita decodificar textos enormes antes de rechazarlos.
+    private const int MaxCaracteresBase64 = 7_500_000;
+
     private static readonly HashSet<string> ExtensionesImagen = [".jpg", ".jpeg", ".png", ".webp"];
     private static readonly HashSet<string> TiposContenidoImagen = ["image/jpeg", "image/png", "image/webp"];
     private static readonly byte[] FirmaPng = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+
+    // ---------------------------------------------------------------- Imagen (JSON con Base64)
+
+    public async Task<ArchivoGuardadoDto> GuardarImagenBase64Async(int id, ImagenBase64Dto dto,
+        CancellationToken cancellationToken)
+    {
+        var receta = await ObtenerRecetaAsync(id, cancellationToken);
+
+        if (string.IsNullOrWhiteSpace(dto.NombreArchivo))
+            throw new ArchivoInvalidoException("El nombre del archivo es obligatorio.");
+        if (string.IsNullOrWhiteSpace(dto.ImagenBase64))
+            throw new ArchivoInvalidoException("La imagen en Base64 es obligatoria.");
+
+        var texto = QuitarPrefijoDataUri(dto.ImagenBase64.Trim());
+        if (texto.Length > MaxCaracteresBase64)
+            throw new ArchivoMuyGrandeException("La imagen supera el máximo permitido de 5 MB.");
+
+        byte[] bytes;
+        try
+        {
+            bytes = Convert.FromBase64String(texto);
+        }
+        catch (FormatException)
+        {
+            throw new ArchivoInvalidoException("El texto recibido no es un Base64 válido.");
+        }
+
+        if (bytes.Length == 0)
+            throw new ArchivoInvalidoException("La imagen está vacía.");
+        if (bytes.Length > LimitesArchivo.MaxImagenBytes)
+            throw new ArchivoMuyGrandeException("La imagen supera el máximo permitido de 5 MB.");
+
+        // La extensión del nombre solo se revisa; el archivo se guarda con la extensión del formato real.
+        var extensionDeclarada = Path.GetExtension(dto.NombreArchivo.Trim()).ToLowerInvariant();
+        if (extensionDeclarada.Length > 0 && !ExtensionesImagen.Contains(extensionDeclarada))
+            throw new FormatoNoPermitidoException("Solo se permiten imágenes JPG, PNG o WebP.");
+
+        var extension = DetectarExtensionImagen(bytes)
+            ?? throw new FormatoNoPermitidoException("El archivo no es una imagen JPG, PNG o WebP válida.");
+
+        string rutaNueva;
+        await using (var contenido = new MemoryStream(bytes, writable: false))
+            rutaNueva = await almacenamiento.GuardarAsync(contenido, CarpetaImagenes, extension, cancellationToken);
+
+        await PersistirReemplazandoAsync(rutaNueva, receta.ImagenRuta, () => receta.ImagenRuta = rutaNueva,
+            cancellationToken);
+        return new ArchivoGuardadoDto(rutaNueva);
+    }
 
     // ---------------------------------------------------------------- Imagen (multipart)
 
@@ -144,6 +196,14 @@ public sealed class RecetaMultimediaService(IRecetaRepository repositorio, IFile
 
         if (rutaAnterior is not null)
             await almacenamiento.EliminarAsync(rutaAnterior, cancellationToken);
+    }
+
+    private static string QuitarPrefijoDataUri(string texto)
+    {
+        if (!texto.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+            return texto;
+        var coma = texto.IndexOf(',');
+        return coma < 0 ? texto : texto[(coma + 1)..];
     }
 
     // Se identifica el formato por los primeros bytes del archivo (firma), no por el nombre que declara el cliente.
