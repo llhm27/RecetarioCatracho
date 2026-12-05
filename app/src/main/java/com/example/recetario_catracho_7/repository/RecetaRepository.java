@@ -60,8 +60,9 @@ public class RecetaRepository {
     }
 
     public void actualizarReceta(int id, CrearRecetaDto dto, RepositoryCallback<RecetaDto> callback) {
-        // PUT responde 200 OK con la receta actualizada.
-        apiService.actualizarReceta(id, dto).enqueue(new ApiCallback<>(callback, true));
+        // PUT responde 200 con la receta actualizada; si la API responde 204 (sin cuerpo) también
+        // es un éxito y result llega como null.
+        apiService.actualizarReceta(id, dto).enqueue(new ApiCallback<>(callback, false));
     }
 
     public void eliminarReceta(int id, RepositoryCallback<Void> callback) {

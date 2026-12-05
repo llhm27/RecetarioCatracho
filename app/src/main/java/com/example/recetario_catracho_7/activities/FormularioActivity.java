@@ -482,7 +482,8 @@ public class FormularioActivity extends AppCompatActivity {
                 if (isDestroyed()) return;
                 boolean eraNueva = recetaId == -1;
                 // Desde aquí la receta ya existe: si falla la subida, volver a Guardar la actualiza.
-                recetaId = result.getId();
+                // Al editar, la API puede responder 204 sin cuerpo; entonces se mantiene el id actual.
+                if (result != null) recetaId = result.getId();
                 tvFormTitle.setText("Editar Receta");
                 Toast.makeText(FormularioActivity.this,
                         eraNueva ? "Receta creada exitosamente." : "Receta actualizada exitosamente.",
